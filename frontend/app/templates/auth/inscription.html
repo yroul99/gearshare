@@ -1,32 +1,34 @@
 {% extends "base.html" %}
+{% from "_alertes.html" import erreurs as alerte %}
 
 {% block title %}Inscription — GearShare{% endblock %}
 
 {% block content %}
-<h1>Créer un compte</h1>
+<div class="page-formulaire">
+  <h1>Créer un compte</h1>
+  {{ alerte(erreurs) }}
 
-{% if erreurs %}
-  <div class="alerte alerte-erreur">
-    <ul>
-      {% for erreur in erreurs %}
-        <li>{{ erreur }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
+  <form class="formulaire" method="post" action="/inscription">
+    <div class="champ">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="username"
+             value="{{ saisie.email if saisie else '' }}" required>
+    </div>
+    <div class="champ">
+      <label for="display_name">Nom affiché</label>
+      <input type="text" id="display_name" name="display_name" value="{{ saisie.display_name if saisie else '' }}"
+             required minlength="2" maxlength="80" aria-describedby="aide-nom">
+      <p id="aide-nom" class="discret">Visible sur vos annonces et vos avis. Votre email reste privé.</p>
+    </div>
+    <div class="champ">
+      <label for="password">Mot de passe</label>
+      <input type="password" id="password" name="password" autocomplete="new-password"
+             required minlength="12" maxlength="128" aria-describedby="aide-mdp">
+      <p id="aide-mdp" class="discret">12 caractères minimum.</p>
+    </div>
+    <button type="submit" class="bouton">Créer mon compte</button>
+  </form>
 
-<form method="post" action="/inscription">
-  <label for="email">Email</label>
-  <input type="email" id="email" name="email" autocomplete="username"
-         value="{{ saisie.email if saisie else '' }}" required>
-  <label for="display_name">Nom affiché</label>
-  <input type="text" id="display_name" name="display_name"
-         value="{{ saisie.display_name if saisie else '' }}" required minlength="2" maxlength="80">
-  <label for="password">Mot de passe (12 caractères minimum)</label>
-  <input type="password" id="password" name="password" autocomplete="new-password"
-         required minlength="12" maxlength="128">
-  <button type="submit">Créer mon compte</button>
-</form>
-
-<p>Déjà un compte ? <a href="/connexion">Se connecter</a></p>
+  <p>Déjà un compte ? <a href="/connexion">Se connecter</a></p>
+</div>
 {% endblock %}

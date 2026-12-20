@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
@@ -6,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
+from app.calendrier import prochains_mois
 from app.routers.espace import contexte_annonces
 from app.templating import templates
 
@@ -16,10 +18,12 @@ def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
     """Ce qu'affiche la page d'un item. Les créneaux pris sont publics ; `reservations` ne contient
     que celles de l'utilisateur connecté (comme emprunteur ou comme prêteur)."""
     item = api_client.get_item(item_id)
+    creneaux = api_client.list_creneaux(item_id)
     return {
         "item": item,
         "est_preteur": bool(token) and api_client.get_me(token)["id"] == item["owner"]["id"],
-        "creneaux": api_client.list_creneaux(item_id),
+        "creneaux": creneaux,
+        "calendrier": prochains_mois(creneaux, date.today()),
         "avis": api_client.list_avis(item_id),
         "reservations": api_client.list_reservations(token, item_id=item_id) if token else [],
     }
@@ -103,7 +107,8 @@ def list_items_page(
 
 
 @router.get("/items/new", response_class=HTMLResponse)
-def new_item_page(request: Request) -> HTMLResponse:
+def new_item_page(request: Request, token: Token) -> HTMLResponse:
+    api_client.get_me(token)   # sans compte, la connexion d'abord : sinon la saisie serait perdue à l'envoi
     return templates.TemplateResponse(request, "items/form.html", {})
 
 

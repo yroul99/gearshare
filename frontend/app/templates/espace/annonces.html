@@ -1,56 +1,68 @@
 {% extends "base.html" %}
-{% from "items/_note.html" import reputation %}
+{% from "_alertes.html" import succes %}
 {% from "espace/_onglets.html" import onglets %}
+{% from "items/_note.html" import reputation %}
 
 {% block title %}Mes annonces — GearShare{% endblock %}
 
 {% block content %}
-<h1>Mon espace</h1>
+<div class="titre-page">
+  <h1>Mon espace</h1>
+  <a class="bouton" href="/items/new">Proposer un objet</a>
+</div>
 {{ onglets("annonces") }}
 
+<div class="pile">
 {% if erreur %}
-  <div class="alerte alerte-erreur">
+  <div class="alerte alerte-erreur" role="alert">
     <p>{{ erreur }}</p>
     {% for item in annonces if item.id == item_refuse and item.disponible %}
       <form method="post" action="/items/{{ item.id }}/indisponible">
-        <button type="submit">Rendre « {{ item.titre }} » indisponible</button>
+        <button type="submit" class="bouton secondaire">Rendre « {{ item.titre }} » indisponible</button>
       </form>
     {% endfor %}
   </div>
 {% endif %}
-{% if request.query_params.get("suppression") == "ok" %}
-  <p class="alerte alerte-succes">L'annonce est supprimée.</p>
-{% endif %}
-
-<p><a href="/items/new">Proposer un objet</a></p>
+{% if request.query_params.get("suppression") == "ok" %}{{ succes("L'annonce est supprimée.") }}{% endif %}
 
 {% if annonces %}
-  <table>
+  <table class="tableau">
     <thead>
-      <tr><th>Objet</th><th>Tarif / jour</th><th>Avis</th><th>Statut</th><th></th></tr>
+      <tr>
+        <th>Objet</th><th>Tarif par jour</th><th>Avis</th><th>Statut</th>
+        <th><span class="cache">Actions</span></th>
+      </tr>
     </thead>
     <tbody>
       {% for item in annonces %}
         <tr>
-          <td><a href="/items/{{ item.id }}">{{ item.titre }}</a></td>
-          <td>{{ item.tarif_jour }} €</td>
+          <td class="principal"><a href="/items/{{ item.id }}">{{ item.titre }}</a></td>
+          <td data-titre="Tarif par jour">{{ item.tarif_jour | euros }}</td>
           <td>{{ reputation(item) }}</td>
-          <td>{{ "Disponible" if item.disponible else "Indisponible" }}</td>
           <td>
-            <a href="/items/{{ item.id }}/modifier">Modifier</a>
-            <details>
-              <summary>Supprimer</summary>
-              <form method="post" action="/items/{{ item.id }}/supprimer">
-                <p>La suppression est définitive.</p>
-                <button type="submit">Confirmer la suppression</button>
-              </form>
-            </details>
+            <span class="statut{{ ' statut-active' if item.disponible }}">{{ "Disponible" if item.disponible else "Indisponible" }}</span>
+          </td>
+          <td>
+            <div class="actions">
+              <a class="bouton secondaire" href="/items/{{ item.id }}/modifier" aria-label="Modifier {{ item.titre }}">Modifier</a>
+              <details>
+                <summary aria-label="Supprimer {{ item.titre }}">Supprimer</summary>
+                <form method="post" action="/items/{{ item.id }}/supprimer">
+                  <p>La suppression est définitive.</p>
+                  <button type="submit" class="bouton danger">Confirmer la suppression</button>
+                </form>
+              </details>
+            </div>
           </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 {% else %}
-  <p>Vous n'avez pas encore d'annonce.</p>
+  <p>
+    Vous n'avez pas encore d'annonce. Vous choisissez le tarif, et vous pouvez rendre un objet indisponible à
+    tout moment.
+  </p>
 {% endif %}
+</div>
 {% endblock %}
