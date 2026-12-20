@@ -24,7 +24,9 @@ def api_error_page(request: Request, exc: ApiError) -> Response:
     if exc.status_code == 401:
         cible = "/connexion"
         if request.method == "GET":
-            suivant = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            # Les filtres et les dates sont gardés, pas « reservation=ok » : rien ne vient d'être fait.
+            parametres = [(nom, v) for nom, v in request.query_params.multi_items() if v != "ok"]
+            suivant = request.url.path + (f"?{urlencode(parametres)}" if parametres else "")
             cible += "?" + urlencode({"suivant": suivant})
         response = RedirectResponse(cible, status_code=303)
         response.delete_cookie(COOKIE_JETON)

@@ -159,8 +159,13 @@ def test_rech_ac_02_5_tarif_maximum_nul_ou_negatif_refuse(client: TestClient, ta
     assert [erreur["loc"][-1] for erreur in response.json()["detail"]] == ["tarif_max"]
 
 
-def test_rech_caractere_nul_renvoie_422(client: TestClient) -> None:
-    assert client.get("/items", params={"q": "a\x00b"}).status_code == 422
+@pytest.mark.parametrize("adresse", ["/items", "/items/search"])
+def test_rech_caractere_nul_renvoie_422(client: TestClient, adresse: str) -> None:
+    assert client.get(adresse, params={"q": "a\x00b"}).status_code == 422
+
+
+def test_rech_proprietaire_trop_grand_pour_la_base_renvoie_422(client: TestClient) -> None:
+    assert client.get("/items", params={"owner_id": 2**63}).status_code == 422
 
 
 def test_rech_filtres_combines(

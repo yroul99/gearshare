@@ -23,7 +23,8 @@
 - **Texte** : `icontains(mot, autoescape=True)` sur le titre ou la description ; `%`, `_` et le caractère
   d'échappement sont littéraux. `q` est un `Texte` : un caractère NUL donne `422`, pas `500`.
 - **Total** : en-tête `X-Total-Count`, compté avec les mêmes conditions que la liste. Tarif maximum inclus.
-- **Limites acceptées** : une annonce publiée entre deux pages décale la suite ; « aujourd'hui » est en UTC.
+- **Limites acceptées** : une annonce publiée entre deux pages décale la suite ; « aujourd'hui » est
+  celui de Paris.
 
 Questions posées par le planificateur :
 
@@ -92,7 +93,7 @@ Les déplacer viderait `test_me_ac_02_3_...` de son sens (`a_cloturer` serait fa
 - **Fichiers** : `backend/app/{repositories,services,schemas}/item.py`, `backend/app/routers/items.py`,
   `backend/tests/{test_recherche,test_items}.py`
 - **Changements** : conditions communes à la liste et au `count` ; en-tête posé par le router et documenté ;
-  `skip` borné à 2³¹-1 (au-delà, PostgreSQL échouerait en `500`), cas ajouté à `..._parametre_invalide_...`.
+  `skip` borné à 2³¹-1 (PostgreSQL échoue en `500` à partir de 2⁶³), cas ajouté à `..._parametre_invalide_...`.
 - **Tests et critères** : AC-03.1 à AC-03.3
 - **Vérification** : `curl -si localhost:8000/items | grep -i x-total-count`
 

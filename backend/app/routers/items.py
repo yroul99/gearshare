@@ -10,6 +10,7 @@ from app.repositories.item import FiltresItems
 from app.schemas.avis import AvisRead
 from app.schemas.item import ItemCreate, ItemRead, ItemRecherche, ItemUpdate
 from app.schemas.reservation import CreneauRead
+from app.schemas.texte import Texte
 from app.services.avis import AvisService
 from app.services.item import ItemService
 from app.services.reservation import ReservationService
@@ -53,7 +54,9 @@ def list_items(
     summary="Rechercher du matériel par mot",
     description="Dans le titre ou la description, sans tenir compte de la casse. `q` est obligatoire.",
 )
-def search_items(service: ItemServiceDep, q: str = Query(min_length=1)) -> list[Item]:
+def search_items(
+    service: ItemServiceDep, q: Annotated[Texte, Query(min_length=1, max_length=120)]
+) -> list[Item]:
     return service.list_items(FiltresItems(q=q))
 
 

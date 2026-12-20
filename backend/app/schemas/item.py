@@ -46,11 +46,11 @@ class ItemRecherche(BaseModel):
 
     q: Texte | None = Field(default=None, max_length=120)
     disponible: bool | None = None
-    owner_id: int | None = Field(default=None, ge=1)
+    owner_id: int | None = Field(default=None, ge=1, le=2**63 - 1)   # plus grand BIGINT
     tarif_max: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
     date_debut: date | None = None
     date_fin: date | None = None
-    skip: int = Field(default=0, ge=0, le=2**31 - 1)   # au-delà, PostgreSQL renvoie une erreur
+    skip: int = Field(default=0, ge=0, le=2**31 - 1)   # bien au-delà de tout catalogue
     limit: int = Field(default=20, ge=1, le=100)
 
     @model_validator(mode="after")

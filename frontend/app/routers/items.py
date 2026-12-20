@@ -35,7 +35,10 @@ MESSAGES_RECHERCHE = {
     "q": "Le texte cherché est trop long ou contient un caractère non autorisé.",
     "date_debut": DATES_INVALIDES,
     "date_fin": DATES_INVALIDES,
-    "tarif_max": "Le tarif maximum doit être un nombre supérieur à 0, avec deux décimales au plus.",
+    "tarif_max": (
+        "Le tarif maximum doit être un nombre supérieur à 0 et inférieur à 1 000 000, "
+        "avec deux décimales au plus."
+    ),
 }
 
 
