@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer l'environnement (comme dans le README)
+        run: cp .env.example .env
+      - name: Lint
+        run: docker compose run --rm lint
+      - name: Construire et démarrer les services
+        run: docker compose up --build --wait -d db backend frontend
+      - name: Tests
+        run: docker compose exec -T backend pytest --cov=app --cov-fail-under=90
+      - name: Les modèles et les migrations concordent
+        run: docker compose exec -T backend alembic check
+      - name: Le frontend atteint l'API
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors --output /dev/null http://localhost:8080/items
+      - name: Logs en cas d'échec
+        if: failure()
+        run: docker compose logs

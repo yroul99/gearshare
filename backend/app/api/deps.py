@@ -50,8 +50,8 @@ def get_current_user(
         raise CREDENTIALS_EXCEPTION
     try:
         user_id = decode_access_token(token)
-    except (jwt.PyJWTError, KeyError, ValueError):
-        raise CREDENTIALS_EXCEPTION
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
+        raise CREDENTIALS_EXCEPTION from exc
 
     user = UserRepository(db).get(user_id)
     if user is None:

@@ -1,9 +1,9 @@
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-import jwt   # PyJWT
+import jwt  # PyJWT
 
 from app.core.config import settings
 
@@ -32,7 +32,7 @@ def verify_password(plain: str, stored: str) -> bool:
 
 
 def create_access_token(user_id: int) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "iat": now,

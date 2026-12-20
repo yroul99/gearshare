@@ -1,0 +1,12 @@
+target-version = "py312"
+line-length = 110
+src = ["backend", "frontend"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S104"]          # l'écoute sur 0.0.0.0 est voulue dans un conteneur
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]        # assert et mots de passe factices
+"**/alembic/versions/c206aba807eb_*.py" = ["ALL"]   # déjà appliquée : on n'y touche plus
+"**/alembic/env.py" = ["E402", "I001"]          # imports après la configuration des logs
