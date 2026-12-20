@@ -164,7 +164,7 @@ section > h2 { margin-bottom: 1rem; }
 .annonce:last-child {
   border-bottom: 0; border-bottom-left-radius: var(--rayon); border-bottom-right-radius: var(--rayon);
 }
-.annonce:hover { background: #f9fcfa; }
+.annonce:hover { background: #f5f9f6; }
 .annonce-texte, .annonce-prix { display: grid; gap: 0.3rem; min-width: 0; }
 .annonce-prix { justify-items: end; }
 .annonce h2 { font-size: 1.1875rem; text-wrap: pretty; }
@@ -297,9 +297,11 @@ section > h2 { margin-bottom: 1rem; }
   .recherche { gap: 0.75rem; }
   .recherche .bouton { padding-inline: 0.5rem; }
   /* Titre et description sur toute la largeur ; le prêteur et le prix se partagent la dernière ligne. */
-  .annonce { gap: 0.35rem 1rem; align-items: end; padding: 1rem 1.25rem; }
-  .annonce-texte { display: contents; }
-  .annonce h2, .extrait { grid-column: 1 / -1; }
+  /* Le texte sur toute la largeur ; dessous, le prix à gauche et le total à droite. */
+  .annonce { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1rem 1.25rem; }
+  .annonce-prix {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem;
+  }
 
   /* Chaque ligne devient un bloc ; l'intitulé de la colonne vient de data-titre. */
   .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }
