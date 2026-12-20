@@ -26,8 +26,8 @@ L'idée est celle d'un **local de prêt de matériel** : chaque objet porte son 
 
 - `reserver` et la page de l'annonce partagent `contexte_detail` : le calendrier y est ajouté une seule fois.
 - Les tests du frontend remplacent l'API par une fausse : ils vérifient l'affichage, pas les règles métier.
-- Les adresses, les noms de champs et les textes des boutons ne changent pas : les recettes existantes
-  servent de filet.
+- Étapes 1 à 4 : les adresses, les noms de champs et les textes des boutons ne changent pas, les recettes
+  existantes servent de filet.
 
 ## 4. Recette
 
@@ -39,3 +39,19 @@ L'idée est celle d'un **local de prêt de matériel** : chaque objet porte son 
 ## 5. Retour arrière
 
 Aucune migration : `git revert` des étapes.
+
+## 6. Étape 5, ajoutée après la critique des pages
+
+Une critique du catalogue et de l'annonce, demandée par Yoan une fois les étapes 1 à 4 finies, a relevé cinq
+problèmes importants. Yoan a choisi de tout corriger.
+
+| Problème | Correction | Fichiers |
+|---|---|---|
+| Un matériel indisponible invitait à se connecter | L'indisponibilité passe d'abord | `items/detail.html` |
+| Le refus s'affichait loin du formulaire, et les jours pris étaient verts | Message dans la carte, calendrier remonté, jours pris ambre et barrés | `items/detail.html`, `calendrier.py`, `style.css` |
+| Le total n'était écrit nulle part | Filtre `duree_et_total`, bouton « Voir le total » (formulaire en lecture), confirmation détaillée | `affichage.py`, `routers/{items,reservations}.py` |
+| Annuler et clôturer partaient au premier clic | Confirmation et message, dans un gabarit commun ; refus de l'API avant le début | `_actions.html`, `backend/app/services/reservation.py` |
+| Sur téléphone, la recherche occupait tout l'écran | Champs resserrés, annonces plus compactes | `items/list.html`, `style.css` |
+
+La confirmation de réservation lit l'identifiant dans l'adresse et le cherche parmi les réservations de
+l'utilisateur : une adresse tapée à la main n'affiche rien.

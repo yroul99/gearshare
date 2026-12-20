@@ -66,6 +66,7 @@ section > h2 { margin-bottom: 1rem; }
   padding: 0.5rem 1rem; border-radius: var(--rayon); background: var(--jaune); color: var(--encre);
 }
 .evitement:focus { top: 0.5rem; }
+.evitement:focus-visible { outline-color: var(--encre); outline-offset: -5px; }
 
 /* --- En-tête --------------------------------------------------------------- */
 
@@ -96,8 +97,8 @@ section > h2 { margin-bottom: 1rem; }
 }
 .etiquette strong { font-size: 1.1875rem; font-weight: 700; }
 
-.note { display: inline-flex; align-items: center; gap: 0.35em; }
-.note svg { width: 1em; height: 1em; fill: var(--vert); }
+.note { white-space: nowrap; }
+.note svg { width: 1em; height: 1em; margin-right: 0.35em; vertical-align: -0.1em; fill: var(--vert); }
 
 /* --- Boutons et champs ------------------------------------------------------ */
 
@@ -130,10 +131,11 @@ section > h2 { margin-bottom: 1rem; }
 .formulaire { display: grid; gap: 1.25rem; justify-items: start; width: 100%; max-width: 32rem; }
 .formulaire .champ { width: 100%; }
 .page-formulaire { display: grid; gap: 1.5rem; max-width: 32rem; margin-inline: auto; }
-.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; width: 100%; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 1rem; width: 100%; }
 
 .alerte { width: 100%; max-width: none; padding: 0.85rem 1.1rem; border-radius: var(--rayon); }
 .alerte ul { margin: 0; padding-left: 1.25rem; }
+.alerte a { color: inherit; }
 .alerte form { margin-top: 0.75rem; }
 .alerte-erreur { background: var(--rouge-pale); color: var(--rouge); }
 .alerte-succes { background: var(--vert-pale); color: var(--vert-fonce); }
@@ -163,7 +165,8 @@ section > h2 { margin-bottom: 1rem; }
   border-bottom: 0; border-bottom-left-radius: var(--rayon); border-bottom-right-radius: var(--rayon);
 }
 .annonce:hover { background: #f9fcfa; }
-.annonce > div { display: grid; gap: 0.3rem; min-width: 0; }
+.annonce-texte, .annonce-prix { display: grid; gap: 0.3rem; min-width: 0; }
+.annonce-prix { justify-items: end; }
 .annonce h2 { font-size: 1.1875rem; text-wrap: pretty; }
 .annonce h2 a { color: inherit; text-decoration: none; }
 .annonce h2 a::after { content: ""; position: absolute; inset: 0; }   /* toute la ligne est cliquable */
@@ -172,10 +175,10 @@ section > h2 { margin-bottom: 1rem; }
 .annonce h2 a:focus-visible { outline: 0; }
 .extrait {
   display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+  max-width: 60ch; overflow-wrap: anywhere;
 }
 .infos {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem;
   font-size: 0.9375rem; color: var(--encre-douce); overflow-wrap: anywhere;
 }
 .infos > * { min-width: 0; }   /* un nom sans espace se coupe au lieu d'élargir la page */
@@ -196,11 +199,16 @@ section > h2 { margin-bottom: 1rem; }
 }
 .detail .presentation, .detail .suite { grid-column: 1; }
 .detail .suite > .section:first-child { margin-top: 1rem; }
+.detail .section, .reserver { scroll-margin-top: 1.5rem; }
+.retour { display: inline-flex; align-items: center; min-height: 2.75rem; margin-block: -0.75rem -0.5rem; }
 .reserver {
   grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 1.5rem;
   display: grid; gap: 1.25rem; padding: 1.5rem; border-radius: var(--rayon); background: var(--surface);
 }
 .reserver .bouton { width: 100%; }
+.vers-calendrier { display: none; }   /* sur grand écran, le calendrier est juste à côté */
+.total { display: grid; }
+.total strong { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
 
 .mois { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-items: start; gap: 1.5rem 2rem; }
 .mois table {
@@ -211,9 +219,15 @@ section > h2 { margin-bottom: 1rem; }
 .mois th { font-weight: 400; color: var(--encre-douce); }
 .mois td { height: 1.9rem; padding: 0; text-align: center; }
 .mois .passe { color: #5f7067; }
-.mois .pris, .legende .pris { background: var(--vert); color: white; }
-.legende { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
-.legende .pris { width: 1.25rem; height: 1.25rem; border-radius: 4px; }
+/* Le vert est réservé à ce qu'on peut faire : un jour pris est ambre et barré, comme « Indisponible ». */
+.pris { background: var(--ambre-pale); color: var(--ambre); }
+.mois .pris { text-decoration: line-through; }
+.choisi { background: var(--vert); color: white; }
+.mois .aujourdhui { font-weight: 700; }
+.aujourdhui { box-shadow: inset 0 0 0 1.5px var(--encre); border-radius: 4px; }
+.legende { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 1rem; }
+.legende span { display: inline-flex; align-items: center; gap: 0.5rem; }
+.legende i { flex: none; width: 1.25rem; height: 1.25rem; border-radius: 4px; }
 .creneaux {
   display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0 0 1.5rem; padding: 0; list-style: none;
 }
@@ -240,19 +254,20 @@ section > h2 { margin-bottom: 1rem; }
 }
 .tableau td { padding: 0.75rem 1rem; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
 .tableau .principal { font-weight: 600; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
-.actions summary {
+.actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 0.5rem; }
+.actions summary::-webkit-details-marker { display: none; }
+.actions summary:not(.bouton) {
   display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.5rem;
   color: var(--rouge); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em;
 }
-.actions details form { display: grid; gap: 0.5rem; }
+.actions details form { display: grid; gap: 0.5rem; max-width: 16rem; padding-top: 0.5rem; }
 
 .statut {
   display: inline-block; padding: 0.1rem 0.6rem; border-radius: 4px; white-space: nowrap;
   background: var(--fond); color: var(--encre-douce); font-size: 0.9375rem;
 }
 .statut-active { background: var(--vert-pale); color: var(--vert-fonce); }
-.statut-retard { background: var(--ambre-pale); color: var(--ambre); }
+.statut-retard, .statut-indisponible { background: var(--ambre-pale); color: var(--ambre); }
 
 /* --- Petits écrans ----------------------------------------------------------- */
 
@@ -261,6 +276,7 @@ section > h2 { margin-bottom: 1rem; }
   .recherche .champ:first-child { grid-column: 1 / -1; }
   .detail { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .reserver { grid-column: 1; grid-row: auto; position: static; }
+  .vers-calendrier { display: block; }
 }
 
 @media (max-width: 44rem) {
@@ -274,8 +290,14 @@ section > h2 { margin-bottom: 1rem; }
   .entete .largeur::after { content: ""; order: 1; width: 100%; }
   .onglets { gap: 1rem; }
   .champ input[type="date"] { padding-inline: 0.5rem; font-size: 0.9375rem; }
-  .recherche .champ:nth-child(4), .recherche .bouton { grid-column: 1 / -1; }
-  .annonce { grid-template-columns: minmax(0, 1fr); justify-items: start; padding: 1.1rem 1.25rem; }
+  .bandeau { padding-block: 1.25rem 1.5rem; }
+  .bandeau h1 { margin-bottom: 1rem; font-size: 1.5rem; }
+  .recherche { gap: 0.75rem; }
+  .recherche .bouton { padding-inline: 0.5rem; }
+  /* Titre et description sur toute la largeur ; le prêteur et le prix se partagent la dernière ligne. */
+  .annonce { gap: 0.35rem 1rem; align-items: end; padding: 1rem 1.25rem; }
+  .annonce-texte { display: contents; }
+  .annonce h2, .extrait { grid-column: 1 / -1; }
 
   /* Chaque ligne devient un bloc ; l'intitulé de la colonne vient de data-titre. */
   .tableau, .tableau tbody, .tableau tr, .tableau td { display: block; width: 100%; }

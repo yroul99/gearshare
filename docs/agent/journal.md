@@ -1,7 +1,7 @@
 # Journal de l'usage de l'agent
 
 Outil : Claude Code (modèle Opus 5.5). Projet réalisé seul : la relecture de chaque PR est faite par un agent
-au contexte neuf, puis par moi. Ce journal est tenu par l'agent au fil du travail, à partir de ce qui s'est
+au contexte neuf ; je valide les fiches, les plans et chaque fusion. Ce journal est tenu par l'agent au fil du travail, à partir de ce qui s'est
 réellement passé. Les séances 1 à 5 ont leurs propres documents de review (voir le [README](../../README.md)).
 
 ## 20 décembre 2026 — Mise à niveau (PR 1)

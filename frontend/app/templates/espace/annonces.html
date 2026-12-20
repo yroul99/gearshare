@@ -40,7 +40,7 @@
           <td data-titre="Tarif par jour">{{ item.tarif_jour | euros }}</td>
           <td>{{ reputation(item) }}</td>
           <td>
-            <span class="statut{{ ' statut-active' if item.disponible }}">{{ "Disponible" if item.disponible else "Indisponible" }}</span>
+            <span class="statut {{ 'statut-active' if item.disponible else 'statut-indisponible' }}">{{ "Disponible" if item.disponible else "Indisponible" }}</span>
           </td>
           <td>
             <div class="actions">

@@ -1,87 +1,142 @@
 {% extends "base.html" %}
+{% from "_actions.html" import actions %}
 {% from "_alertes.html" import erreurs, succes %}
 {% from "_statuts.html" import statut %}
 {% from "items/_note.html" import etoile, prix, reputation %}
 
 {% block title %}{{ item.titre }} — GearShare{% endblock %}
 
-{% macro action(reservation, valeur, libelle, style="") %}
-<form method="post" action="/reservations/{{ reservation.id }}">
-  <input type="hidden" name="statut" value="{{ valeur }}">
-  <input type="hidden" name="item_id" value="{{ reservation.item_id }}">
-  <button type="submit" class="bouton {{ style }}"
-          aria-label="{{ libelle }} la réservation du {{ reservation.date_debut | jour }}">{{ libelle }}</button>
-</form>
-{% endmacro %}
-
 {% block content %}
 <div class="detail">
   <div class="presentation pile">
+    <a class="retour" href="/items{{ suffixe_dates }}">Retour au catalogue</a>
     {{ erreurs([erreur] if erreur else []) }}
     {% for cle, message in [
-      ("reservation", "Votre réservation est enregistrée."),
       ("modification", "L'annonce est à jour."),
       ("avis", "Merci, votre avis est publié."),
+      ("annulation", "La réservation est annulée, ses dates sont de nouveau libres."),
+      ("cloture", "Le prêt est clôturé. L'emprunteur peut maintenant laisser un avis."),
     ] if request.query_params.get(cle) == "ok" %}{{ succes(message) }}{% endfor %}
+    {% if confirmee %}
+      <div class="alerte alerte-succes" role="status">
+        <p><strong>Votre réservation est enregistrée.</strong></p>
+        <p>
+          Du {{ confirmee.date_debut | jour }} au {{ confirmee.date_fin | jour }} :
+          {{ item.tarif_jour | duree_et_total(confirmee.date_debut, confirmee.date_fin) }}.
+          {{ item.owner.display_name }} vous prête ce matériel.
+        </p>
+        <p><a href="/mon-espace">Voir mes emprunts</a></p>
+      </div>
+    {% endif %}
 
     <h1>{{ item.titre }}</h1>
     <p class="infos">
       <span>Prêté par {{ item.owner.display_name }}</span>
       <span>{{ reputation(item) }}</span>
-      {% if not item.disponible %}<span class="statut">Indisponible</span>{% endif %}
+      {% if not item.disponible %}<span class="statut statut-indisponible">Indisponible</span>{% endif %}
     </p>
     <p class="texte">{{ item.description or "Pas de description." }}</p>
   </div>
 
-  <aside class="reserver" aria-label="Tarif et réservation">
+  <aside class="reserver" id="reserver" aria-label="Tarif et réservation">
     <div>{{ prix(item) }}</div>
+    {% if erreur_reservation %}
+      <p class="alerte alerte-erreur" role="alert" id="refus">
+        {{ erreur_reservation.rstrip(".") }}.
+        {% if creneau_pris %}Choisissez des jours libres dans le <a href="#jours-reserves">calendrier</a>.{% endif %}
+      </p>
+    {% elif creneau %}
+      <p class="total">
+        <strong>{{ item.tarif_jour | duree_et_total(*creneau) }}</strong>
+        <span>du {{ saisie.date_debut | jour }} au {{ saisie.date_fin | jour }}</span>
+      </p>
+    {% endif %}
     {% if est_preteur %}
       <a class="bouton secondaire" href="/items/{{ item.id }}/modifier">Modifier cette annonce</a>
-    {% elif not request.cookies.get("access_token") %}
-      <p><a href="/connexion?suivant={{ adresse | urlencode }}">Connectez-vous</a> pour réserver.</p>
     {% elif not item.disponible %}
       <p>Le prêteur ne propose pas ce matériel en ce moment.</p>
+    {% elif not request.cookies.get("access_token") %}
+      <a class="bouton" href="/connexion?suivant={{ ("/items/" ~ item.id ~ suffixe_dates) | urlencode }}">Se connecter pour réserver</a>
     {% else %}
+      {% set etat %}{% if erreur_reservation %} aria-invalid="true" aria-describedby="refus"{% endif %}{% endset %}
       <form class="formulaire" method="post" action="/items/{{ item.id }}/reservations">
         <div class="deux">
           <div class="champ">
             <label for="date_debut">Du</label>
             <input type="date" id="date_debut" name="date_debut" min="{{ aujourdhui() }}"
-                   value="{{ saisie.date_debut if saisie else '' }}" required>
+                   value="{{ saisie.date_debut }}" required{{ etat }}{{ " autofocus" if erreur_reservation }}>
           </div>
           <div class="champ">
             <label for="date_fin">Au</label>
             <input type="date" id="date_fin" name="date_fin" min="{{ aujourdhui() }}"
-                   value="{{ saisie.date_fin if saisie else '' }}" required>
+                   value="{{ saisie.date_fin }}" required{{ etat }}>
           </div>
         </div>
+        <p class="discret">Le jour de retour n'est pas compté dans le prix.</p>
         <button type="submit" class="bouton">Réserver</button>
+        {# Le même formulaire, mais en lecture : la page revient avec le total, sans rien réserver. #}
+        <button type="submit" class="bouton secondaire" formmethod="get"
+                formaction="/items/{{ item.id }}#reserver">Voir le total</button>
       </form>
+    {% endif %}
+    {% if creneaux and item.disponible and not creneau_pris %}
+      <p class="vers-calendrier"><a href="#jours-reserves">Voir les jours déjà réservés</a></p>
     {% endif %}
   </aside>
 
   <div class="suite">
+    {% if item.disponible %}
+    <section class="section" id="jours-reserves">
+      <h2>Jours déjà réservés</h2>
+      {% if creneaux %}
+        <ul class="creneaux">
+          {% for creneau in creneaux %}
+            <li>Du {{ creneau.date_debut | jour }} au {{ creneau.date_fin | jour }}</li>
+          {% endfor %}
+        </ul>
+        {# Les mêmes informations que la liste ci-dessus : inutile de les faire lire deux fois. #}
+        <div aria-hidden="true">
+          <div class="mois">
+            {% for mois in calendrier %}
+              <table>
+                <caption>{{ mois.titre | capitalize }}</caption>
+                <thead><tr>{% for lettre in "LMMJVSD" %}<th>{{ lettre }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                  {% for semaine in mois.semaines %}
+                    <tr>{% for jour in semaine %}<td{% if jour %} class="{{ jour.etat }}{{ ' aujourdhui' if jour.aujourd_hui }}"{% endif %}>{{ jour.numero if jour }}</td>{% endfor %}</tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% endfor %}
+          </div>
+          <p class="legende discret">
+            <span><i class="pris"></i> Réservé</span>
+            {% if creneau %}<span><i class="choisi"></i> Vos dates</span>{% endif %}
+            <span><i class="aujourdhui"></i> Aujourd'hui</span>
+            <span>Le jour de retour est libre.</span>
+          </p>
+        </div>
+      {% else %}
+        <p>Aucun : toutes les dates sont libres.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if reservations %}
       <section class="section">
         <h2>{{ "Les réservations de ce matériel" if est_preteur else "Vos réservations sur ce matériel" }}</h2>
         <table class="tableau">
           <thead>
-            <tr><th>Du</th><th>Au</th><th>Statut</th><th><span class="cache">Actions</span></th></tr>
+            <tr>{% if est_preteur %}<th>Emprunteur</th>{% endif %}<th>Du</th><th>Au</th><th>Statut</th><th><span class="cache">Actions</span></th></tr>
           </thead>
           <tbody>
             {% for reservation in reservations %}
               <tr>
+                {% if est_preteur %}<td class="principal" data-titre="Emprunteur">{{ reservation.borrower.display_name }}</td>{% endif %}
                 <td data-titre="Du">{{ reservation.date_debut | jour }}</td>
                 <td data-titre="Au">{{ reservation.date_fin | jour }}</td>
                 <td>{{ statut(reservation, pour_preteur=est_preteur) }}</td>
-                <td>
-                  {%- if reservation.statut == "active" %}
-                    <div class="actions">
-                      {{ action(reservation, "annulee", "Annuler", "secondaire") }}
-                      {% if est_preteur %}{{ action(reservation, "terminee", "Clôturer", "" if reservation.a_cloturer else "secondaire") }}{% endif %}
-                    </div>
-                  {% endif -%}
-                </td>
+                <td>{{ actions(reservation, est_preteur) }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -115,36 +170,6 @@
     {% endif %}
 
     <section class="section">
-      <h2>Jours déjà réservés</h2>
-      {% if creneaux %}
-        <ul class="creneaux">
-          {% for creneau in creneaux %}
-            <li>Du {{ creneau.date_debut | jour }} au {{ creneau.date_fin | jour }}</li>
-          {% endfor %}
-        </ul>
-        {# Les mêmes informations que la liste ci-dessus : inutile de les faire lire deux fois. #}
-        <div aria-hidden="true">
-          <div class="mois">
-            {% for mois in calendrier %}
-              <table>
-                <caption>{{ mois.titre }}</caption>
-                <thead><tr>{% for lettre in "LMMJVSD" %}<th>{{ lettre }}</th>{% endfor %}</tr></thead>
-                <tbody>
-                  {% for semaine in mois.semaines %}
-                    <tr>{% for jour in semaine %}<td{% if jour %} class="{{ jour.etat }}"{% endif %}>{{ jour.numero if jour }}</td>{% endfor %}</tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            {% endfor %}
-          </div>
-          <p class="legende discret"><span class="pris"></span> Réservé, sur les trois prochains mois. Le jour de retour est libre.</p>
-        </div>
-      {% else %}
-        <p>Aucun : toutes les dates sont libres.</p>
-      {% endif %}
-    </section>
-
-    <section class="section">
       <h2>Avis des emprunteurs</h2>
       {% for un_avis in avis %}
         <article class="avis">
@@ -158,8 +183,6 @@
         <p>Pas encore d'avis sur ce matériel.</p>
       {% endfor %}
     </section>
-
-    <p class="section"><a href="/items">Retour au catalogue</a></p>
   </div>
 </div>
 {% endblock %}

@@ -7,26 +7,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
-from app.calendrier import prochains_mois
+from app.calendrier import Creneau, est_libre, occupes, prochains_mois
 from app.routers.espace import contexte_annonces
 from app.templating import templates
 
 router = APIRouter()
-
-
-def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
-    """Ce qu'affiche la page d'un item. Les créneaux pris sont publics ; `reservations` ne contient
-    que celles de l'utilisateur connecté (comme emprunteur ou comme prêteur)."""
-    item = api_client.get_item(item_id)
-    creneaux = api_client.list_creneaux(item_id)
-    return {
-        "item": item,
-        "est_preteur": bool(token) and api_client.get_me(token)["id"] == item["owner"]["id"],
-        "creneaux": creneaux,
-        "calendrier": prochains_mois(creneaux, date.today()),
-        "avis": api_client.list_avis(item_id),
-        "reservations": api_client.list_reservations(token, item_id=item_id) if token else [],
-    }
 
 
 MESSAGES_CRENEAU = {
@@ -34,6 +19,50 @@ MESSAGES_CRENEAU = {
     "creneau_inverse": "La date de fin doit être après la date de début.",
     "creneau_passe": "La date de début est déjà passée.",
 }
+
+
+def lire_creneau(date_debut: str, date_fin: str) -> tuple[Creneau | None, str | None]:
+    """Les dates de l'adresse, ou la raison de leur refus. Illisibles : comme si rien n'était saisi."""
+    try:
+        debut, fin = date.fromisoformat(date_debut), date.fromisoformat(date_fin)
+    except ValueError:
+        return None, None
+    if fin <= debut:
+        return None, MESSAGES_CRENEAU["creneau_inverse"]
+    if debut < date.today():
+        return None, MESSAGES_CRENEAU["creneau_passe"]
+    return (debut, fin), None
+
+
+def contexte_detail(
+    token: str | None, item_id: int, date_debut: str = "", date_fin: str = ""
+) -> dict[str, Any]:
+    """Ce qu'affiche la page d'un item. Les créneaux pris sont publics ; `reservations` ne contient
+    que celles de l'utilisateur connecté (comme emprunteur ou comme prêteur)."""
+    item = api_client.get_item(item_id)
+    creneaux = api_client.list_creneaux(item_id)
+    pris = occupes(creneaux)
+    saisie = {"date_debut": date_debut, "date_fin": date_fin}
+    creneau, refus = lire_creneau(date_debut, date_fin)
+    est_preteur = bool(token) and api_client.get_me(token)["id"] == item["owner"]["id"]
+    if est_preteur or not item["disponible"]:
+        creneau, refus = None, None   # rien à réserver ici : ni total, ni message sur les dates
+    creneau_pris = creneau is not None and not est_libre(pris, creneau)
+    return {
+        "item": item,
+        "saisie": saisie,
+        "suffixe_dates": "?" + urlencode(saisie) if creneau else "",
+        "creneau": creneau,
+        "creneau_pris": creneau_pris,
+        "erreur_reservation": "Ce créneau est déjà réservé" if creneau_pris else refus,
+        "est_preteur": est_preteur,
+        "creneaux": creneaux,
+        "calendrier": prochains_mois(pris, date.today(), creneau),
+        "avis": api_client.list_avis(item_id),
+        "reservations": api_client.list_reservations(token, item_id=item_id) if token else [],
+    }
+
+
 DATES_INVALIDES = "Les dates saisies ne sont pas valides."
 MESSAGES_RECHERCHE = {
     "q": "Le texte cherché est trop long ou contient un caractère non autorisé.",
@@ -78,6 +107,7 @@ def list_items_page(
         "a_des_filtres": bool(remplis),
         "adresse_page": lambda numero: "/items?" + urlencode({**remplis, "page": numero}),
         "suffixe_dates": "?" + urlencode(dates) if dates else "",
+        "creneau": lire_creneau(date_debut, date_fin)[0],
     }
 
     # 6 chiffres au plus : une page plus lointaine n'existe pas, inutile de la demander
@@ -212,13 +242,19 @@ def supprimer(request: Request, item_id: int, token: Token) -> Response:
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
 def item_detail_page(
-    request: Request, item_id: int, token: Token, date_debut: str = "", date_fin: str = ""
+    request: Request,
+    item_id: int,
+    token: Token,
+    date_debut: str = "",
+    date_fin: str = "",
+    reservation: str = "",
 ) -> HTMLResponse:
-    """Les dates viennent de la recherche : elles préremplissent le formulaire de réservation."""
-    dates = {"date_debut": date_debut, "date_fin": date_fin}
-    adresse = request.url.path + ("?" + urlencode(dates) if date_debut and date_fin else "")
-    return templates.TemplateResponse(
-        request,
-        "items/detail.html",
-        {**contexte_detail(token, item_id), "saisie": dates, "adresse": adresse},
-    )
+    """Les dates viennent de la recherche ou de « Voir le total » : elles préremplissent le formulaire.
+    `reservation` est celle qui vient d'être faite : on la confirme si elle est bien à l'utilisateur."""
+    contexte = contexte_detail(token, item_id, date_debut, date_fin)
+    if not contexte["est_preteur"]:
+        contexte["confirmee"] = next(
+            (r for r in contexte["reservations"] if str(r["id"]) == reservation and r["statut"] == "active"),
+            None,
+        )
+    return templates.TemplateResponse(request, "items/detail.html", contexte)

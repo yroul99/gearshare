@@ -31,5 +31,11 @@ def euros(valeur: str) -> str:
     return texte.replace(",", INSECABLE).replace(".", ",") + INSECABLE + "€"
 
 
+def duree_et_total(tarif_jour: str, debut: date | str, fin: date | str) -> str:
+    """« 4 jours, 34 € ». Le jour de retour n'est pas compté : quelqu'un d'autre peut emprunter ce jour-là."""
+    jours = (date.fromisoformat(str(fin)) - date.fromisoformat(str(debut))).days
+    return f"{jours} jour{'s' if jours > 1 else ''}, {euros(str(Decimal(tarif_jour) * jours))}"
+
+
 def aujourdhui() -> str:
     return date.today().isoformat()

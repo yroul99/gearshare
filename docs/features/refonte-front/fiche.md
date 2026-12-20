@@ -38,6 +38,18 @@ AC-01.2  Given une date ou un prix affiché
 AC-01.3  Given un avis publié à 23 h 30 UTC
          When  je lis sa date
          Then  c'est celle de Paris, donc le lendemain
+
+AC-01.4  Given des dates choisies et un jour déjà pris
+         When  je regarde le calendrier
+         Then  aujourd'hui, mes dates et les jours pris se distinguent, et pas seulement par la couleur
+
+AC-01.5  Given un matériel à 8,50 € par jour et des dates du 24 au 28
+         When  je demande le total
+         Then  je lis « 4 jours, 34 € » avant de réserver : le jour de retour n'est pas payé
+
+AC-01.6  Given un matériel indisponible
+         When  j'ouvre son annonce, connecté ou non
+         Then  elle le dit, sans m'inviter à me connecter ni à choisir des dates
 ```
 
 ### US-02 — Utiliser l'application sur téléphone et au clavier
@@ -58,6 +70,14 @@ AC-02.2  Given une navigation au clavier
 AC-03.1  Given un visiteur non connecté
          When  il veut proposer un objet
          Then  il se connecte d'abord, puis arrive sur le formulaire
+
+AC-03.2  Given une réservation en cours
+         When  je clique sur « Annuler » ou « Clôturer »
+         Then  je lis les conséquences et je dois confirmer ; un message dit ensuite ce qui a été fait
+
+AC-03.3  Given un prêt à venir, en cours ou fini
+         When  je le consulte comme prêteur
+         Then  je ne vois que les actions possibles : pas de clôture avant le début, ni d'annulation après la fin
 ```
 
 ### US-04 — Découvrir l'application avec des données
@@ -82,7 +102,8 @@ AC-04.2  Given une base déjà remplie par cette commande
 
 | Couche | Impact |
 |---|---|
-| Base de données, API, autorisation | Aucun changement |
+| Base de données, autorisation | Aucun changement |
+| API | Clôturer un prêt pas encore commencé est refusé (fiche « avis », AC-01.6) |
 | Backend | Une commande à part, `python -m app.demo` |
 | Frontend | Feuille de style et gabarits réécrits ; formats de date et de prix ; calendrier calculé côté serveur |
 | Prérequis absents de l'existant | Le frontend n'a aucun test automatique |
@@ -108,9 +129,18 @@ Choix de l'agent, à valider par Yoan à la lecture de la pull request.
 | 2. Données de démonstration ? | Commande explicite | Au démarrage | **A** : une vraie base ne doit jamais recevoir de faux comptes |
 | 3. Police ? | Fichier servi par l'application | Google Fonts | **A** : marche hors ligne, ne transmet rien à un tiers |
 
+Choix de Yoan, après la critique des pages (section 6 du plan) :
+
+| Question | Choix et raison |
+|---|---|
+| 4. Le jour de retour est-il payé ? | Non : il est déjà libre pour quelqu'un d'autre |
+| 5. Clôturer ou annuler par erreur ? | Confirmer chaque fois, et refuser la clôture avant le début du prêt |
+
 ## 8. MVP et itérations suivantes
 
-- **MVP** : US-01 à US-04. **V2** : photos, choix des dates en cliquant dans le calendrier.
+- **MVP** : US-01 à US-04. **V2** : photos, choix des dates en cliquant dans le calendrier, total affiché dans
+  « Mon espace » (il faudrait garder le tarif avec la réservation : s'il change, le total d'un ancien prêt serait
+  faux).
 
 ## 9. Questions ouvertes
 

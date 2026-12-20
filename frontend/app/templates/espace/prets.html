@@ -1,19 +1,10 @@
 {% extends "base.html" %}
-{% from "_alertes.html" import erreurs %}
+{% from "_actions.html" import actions %}
+{% from "_alertes.html" import erreurs, succes %}
 {% from "_statuts.html" import statut %}
 {% from "espace/_onglets.html" import onglets %}
 
 {% block title %}Mes prêts — GearShare{% endblock %}
-
-{% macro action(pret, valeur, libelle, style="") %}
-<form method="post" action="/reservations/{{ pret.id }}">
-  <input type="hidden" name="statut" value="{{ valeur }}">
-  <input type="hidden" name="item_id" value="{{ pret.item_id }}">
-  <input type="hidden" name="retour" value="prets">
-  <button type="submit" class="bouton {{ style }}"
-          aria-label="{{ libelle }} : {{ pret.item.titre }}, {{ pret.borrower.display_name }}, {{ pret.date_debut | jour }}">{{ libelle }}</button>
-</form>
-{% endmacro %}
 
 {% block content %}
 <h1>Mon espace</h1>
@@ -21,6 +12,8 @@
 
 <div class="pile">
 {{ erreurs([erreur] if erreur else []) }}
+{% if request.query_params.get("annulation") == "ok" %}{{ succes("Le prêt est annulé, ses dates sont de nouveau libres.") }}{% endif %}
+{% if request.query_params.get("cloture") == "ok" %}{{ succes("Le prêt est clôturé. L'emprunteur peut maintenant laisser un avis.") }}{% endif %}
 
 {% if prets %}
   <table class="tableau">
@@ -38,14 +31,7 @@
           <td data-titre="Du">{{ pret.date_debut | jour }}</td>
           <td data-titre="Au">{{ pret.date_fin | jour }}</td>
           <td>{{ statut(pret, pour_preteur=true) }}</td>
-          <td>
-            {%- if pret.statut == "active" %}
-              <div class="actions">
-                {{ action(pret, "annulee", "Annuler", "secondaire") }}
-                {{ action(pret, "terminee", "Clôturer", "" if pret.a_cloturer else "secondaire") }}
-              </div>
-            {% endif -%}
-          </td>
+          <td>{{ actions(pret, est_preteur=true, retour="prets") }}</td>
         </tr>
       {% endfor %}
     </tbody>
