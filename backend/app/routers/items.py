@@ -28,7 +28,8 @@ ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_se
     response_model=list[ItemRead],
     summary="Lister le matériel",
     description=(
-        "Du plus récent au plus ancien. `q` : chaque mot doit être dans le titre ou la description. Avec `date_debut` et `date_fin`, seulement le matériel que l'on "
+        "Du plus récent au plus ancien. `q` : chaque mot doit être dans le titre ou la "
+        "description. Avec `date_debut` et `date_fin`, seulement le matériel que l'on "
         "pourrait réserver sur ce créneau."
     ),
     responses={200: {"headers": {"X-Total-Count": {

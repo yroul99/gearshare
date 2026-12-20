@@ -65,3 +65,8 @@ button {
 .onglets a { color: var(--couleur-texte); padding: 0.5rem 0; }
 .onglets a[aria-current="page"] { color: var(--couleur-principale); border-bottom: 2px solid; }
 .statut-retard { color: #991b1b; font-weight: 600; }
+
+.recherche { display: flex; flex-wrap: wrap; align-items: end; max-width: none; }
+.recherche div { display: grid; }
+.pagination { background: none; padding: 1rem 0; }
+.pagination a { color: var(--couleur-principale); }
