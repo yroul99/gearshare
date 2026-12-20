@@ -10,7 +10,8 @@
   <input type="hidden" name="statut" value="{{ valeur }}">
   <input type="hidden" name="item_id" value="{{ pret.item_id }}">
   <input type="hidden" name="retour" value="prets">
-  <button type="submit" class="bouton {{ style }}">{{ libelle }}</button>
+  <button type="submit" class="bouton {{ style }}"
+          aria-label="{{ libelle }} : {{ pret.item.titre }}, {{ pret.borrower.display_name }}, {{ pret.date_debut | jour }}">{{ libelle }}</button>
 </form>
 {% endmacro %}
 

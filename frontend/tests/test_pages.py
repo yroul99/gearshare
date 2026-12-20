@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import VELO, FausseApi
 
+JETON = {"access_token": "jeton", "token_type": "bearer", "expires_in": 60}
 FORMULAIRE = 'action="/items/7/reservations"'
 
 
@@ -53,8 +54,9 @@ def test_page_inexistante_propose_la_premiere(visiteur: TestClient, page: str) -
     assert "Revenir à la première page" in reponse.text
 
 
-def test_date_acceptee_par_l_api_mais_non_iso_ne_casse_pas_la_page(visiteur: TestClient) -> None:
-    reponse = visiteur.get("/items?date_debut=1893456000&date_fin=1893542400")
+@pytest.mark.parametrize("fin", ["1893542400", "9999-12-31T00:00:00-23:59"])
+def test_date_inhabituelle_acceptee_par_l_api_ne_casse_pas_la_page(visiteur: TestClient, fin: str) -> None:
+    reponse = visiteur.get("/items", params={"date_debut": "1893456000", "date_fin": fin})
 
     assert reponse.status_code == 200
 
@@ -112,6 +114,23 @@ def test_front_ac_03_1_proposer_un_objet_demande_d_abord_la_connexion(
     assert reponse.status_code == 303
     assert reponse.headers["location"] == "/connexion?suivant=%2Fitems%2Fnew"
 
+    api.prevoir("POST", "/auth/login", JETON)
+    reponse = visiteur.post(
+        "/connexion", data={"email": "bob@example.com", "password": "x", "suivant": "/items/new"}
+    )
+    assert reponse.headers["location"] == "/items/new"
+
+
+def test_creer_un_compte_ne_fait_pas_oublier_la_page_voulue(visiteur: TestClient, api: FausseApi) -> None:
+    api.prevoir("POST", "/auth/register", {"id": 2}, code=201)
+
+    assert 'href="/inscription?suivant=%2Fitems%2Fnew"' in visiteur.get("/connexion?suivant=/items/new").text
+    assert 'name="suivant" value="/items/new"' in visiteur.get("/inscription?suivant=/items/new").text
+    reponse = visiteur.post("/inscription", data={
+        "email": "bob@example.com", "password": "x", "display_name": "Bob", "suivant": "/items/new",
+    })
+    assert reponse.headers["location"] == "/connexion?inscription=ok&suivant=%2Fitems%2Fnew"
+
 
 def test_session_expiree_garde_les_dates_mais_pas_le_message_de_succes(
     bob: TestClient, api: FausseApi
@@ -127,7 +146,7 @@ def test_session_expiree_garde_les_dates_mais_pas_le_message_de_succes(
 def test_connexion_ne_redirige_jamais_hors_du_site(
     visiteur: TestClient, api: FausseApi, suivant: str
 ) -> None:
-    api.prevoir("POST", "/auth/login", {"access_token": "jeton", "token_type": "bearer", "expires_in": 60})
+    api.prevoir("POST", "/auth/login", JETON)
 
     reponse = visiteur.post(
         "/connexion", data={"email": "bob@example.com", "password": "x", "suivant": suivant}

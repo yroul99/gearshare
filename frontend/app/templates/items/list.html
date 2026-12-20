@@ -22,9 +22,8 @@
         <input type="date" id="date_fin" name="date_fin" value="{{ filtres.date_fin }}" min="{{ aujourdhui() }}">
       </div>
       <div class="champ">
-        <label for="tarif_max">Tarif max. par jour</label>
-        <input type="text" inputmode="decimal" id="tarif_max" name="tarif_max" value="{{ filtres.tarif_max }}"
-               placeholder="en euros">
+        <label for="tarif_max">Tarif max. par jour (€)</label>
+        <input type="text" inputmode="decimal" id="tarif_max" name="tarif_max" value="{{ filtres.tarif_max }}">
       </div>
       <button type="submit" class="bouton">Rechercher</button>
     </form>

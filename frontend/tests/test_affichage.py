@@ -51,12 +51,19 @@ def test_calendrier_semaines_du_lundi_au_dimanche() -> None:
     [
         ("2027-01-12", "12 janv. 2027"),
         ("2027-08-01", "1 août 2027"),
-        ("2026-12-20T23:30:00Z", "21 déc. 2026"),   # AC-01.3 : déjà le lendemain à Paris
-        ("2026-07-14T22:30:00+00:00", "15 juil. 2026"),   # heure d'été
     ],
 )
 def test_front_ac_01_2_dates_a_la_francaise(valeur: str, attendu: str) -> None:
     assert jour(valeur).replace("\u00a0", " ") == attendu
+
+
+@pytest.mark.parametrize(
+    ("instant", "attendu"),
+    [("2026-12-20T23:30:00Z", "21 déc. 2026"), ("2026-07-14T22:30:00+00:00", "15 juil. 2026")],
+)
+def test_front_ac_01_3_instant_affiche_a_l_heure_de_paris(instant: str, attendu: str) -> None:
+    """En hiver puis en été. L'heure de Paris vient de la variable TZ, dans docker-compose.yml."""
+    assert jour(instant).replace("\u00a0", " ") == attendu
 
 
 @pytest.mark.parametrize(

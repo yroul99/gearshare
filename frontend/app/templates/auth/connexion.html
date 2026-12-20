@@ -25,6 +25,6 @@
     <button type="submit" class="bouton">Se connecter</button>
   </form>
 
-  <p>Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
+  <p>Pas encore de compte ? <a href="/inscription{{ '?' ~ ({'suivant': suivant} | urlencode) if suivant }}">Créer un compte</a></p>
 </div>
 {% endblock %}

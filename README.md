@@ -20,7 +20,8 @@ docker compose up --build
 | Application | <http://localhost:8080> |
 | Documentation de l'API | <http://localhost:8000/docs> |
 
-Le catalogue est vide au départ. Pour découvrir l'application avec des annonces, des prêts et des avis :
+Le catalogue est vide au départ. Pour découvrir l'application avec des annonces, des prêts et des avis,
+dans un second terminal :
 
 ```bash
 docker compose exec backend python -m app.demo    # crée trois comptes et affiche leur mot de passe

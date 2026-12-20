@@ -29,9 +29,11 @@
       {% endif %}
     </nav>
   </header>
-  {% block bandeau %}{% endblock %}
-  <main id="contenu" class="largeur" tabindex="-1">
-    {% block content %}{% endblock %}
+  <main id="contenu" tabindex="-1">
+    {% block bandeau %}{% endblock %}
+    <div class="contenu largeur">
+      {% block content %}{% endblock %}
+    </div>
   </main>
 </body>
 </html>

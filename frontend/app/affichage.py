@@ -17,10 +17,10 @@ def jour(valeur: str) -> str:
     """« 2027-01-12 » → « 12 janv. 2027 ». Un instant est d'abord mis à l'heure locale (celle de Paris)."""
     try:
         quand = datetime.fromisoformat(valeur)
-    except ValueError:
+        if quand.tzinfo:
+            quand = quand.astimezone()
+    except (ValueError, OverflowError):
         return valeur   # l'API accepte aussi « 1893456000 » : on réaffiche ce qui a été saisi
-    if quand.tzinfo:
-        quand = quand.astimezone()
     return INSECABLE.join([str(quand.day), MOIS_COURTS[quand.month - 1], str(quand.year)])
 
 

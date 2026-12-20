@@ -1,4 +1,5 @@
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -66,8 +67,8 @@ def deconnexion() -> Response:
 
 
 @router.get("/inscription", response_class=HTMLResponse)
-def inscription_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "auth/inscription.html", {})
+def inscription_page(request: Request, suivant: str | None = None) -> HTMLResponse:
+    return templates.TemplateResponse(request, "auth/inscription.html", {"suivant": suivant})
 
 
 @router.post("/inscription")
@@ -76,6 +77,7 @@ def inscription(
     email: Annotated[str, Form()],
     password: Annotated[str, Form()],
     display_name: Annotated[str, Form()],
+    suivant: Annotated[str | None, Form()] = None,
 ) -> Response:
     try:
         api_client.register(email, password, display_name)
@@ -89,7 +91,12 @@ def inscription(
         return templates.TemplateResponse(
             request,
             "auth/inscription.html",
-            {"erreurs": erreurs, "saisie": {"email": email, "display_name": display_name}},
+            {
+                "erreurs": erreurs,
+                "saisie": {"email": email, "display_name": display_name},
+                "suivant": suivant,
+            },
             status_code=exc.status_code,
         )
-    return RedirectResponse("/connexion?inscription=ok", status_code=303)
+    parametres = {"inscription": "ok"} | ({"suivant": suivant} if suivant else {})
+    return RedirectResponse(f"/connexion?{urlencode(parametres)}", status_code=303)

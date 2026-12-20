@@ -48,10 +48,17 @@ PRETS = [
 ]
 
 
+class DemoImpossible(Exception):
+    pass
+
+
 def peupler(db: Session) -> str:
     """Crée les données si elles n'existent pas encore. Renvoie un mot de passe neuf, commun aux comptes."""
     mot_de_passe = secrets.token_urlsafe(12)
     existants = list(db.scalars(select(User).where(User.email.in_(COMPTES.values()))))
+    if 0 < len(existants) < len(COMPTES):
+        pris = ", ".join(compte.email for compte in existants)
+        raise DemoImpossible(f"{pris} : déjà utilisé par un autre compte. Rien n'a été modifié.")
     for compte in existants:
         compte.password_hash = hash_password(mot_de_passe)
     if existants:
@@ -88,7 +95,10 @@ def peupler(db: Session) -> str:
 
 
 if __name__ == "__main__":
-    with SessionLocal.begin() as session:
-        nouveau = peupler(session)
+    try:
+        with SessionLocal.begin() as session:
+            nouveau = peupler(session)
+    except DemoImpossible as exc:
+        raise SystemExit(str(exc)) from None
     print("Comptes :", ", ".join(COMPTES.values()))
     print("Mot de passe, commun aux trois :", nouveau)

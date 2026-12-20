@@ -9,7 +9,8 @@
 <form method="post" action="/reservations/{{ reservation.id }}">
   <input type="hidden" name="statut" value="{{ valeur }}">
   <input type="hidden" name="item_id" value="{{ reservation.item_id }}">
-  <button type="submit" class="bouton {{ style }}">{{ libelle }}</button>
+  <button type="submit" class="bouton {{ style }}"
+          aria-label="{{ libelle }} la réservation du {{ reservation.date_debut | jour }}">{{ libelle }}</button>
 </form>
 {% endmacro %}
 
@@ -136,7 +137,7 @@
               </table>
             {% endfor %}
           </div>
-          <p class="legende discret"><span class="pris"></span> Réservé. Le jour de retour est libre.</p>
+          <p class="legende discret"><span class="pris"></span> Réservé, sur les trois prochains mois. Le jour de retour est libre.</p>
         </div>
       {% else %}
         <p>Aucun : toutes les dates sont libres.</p>

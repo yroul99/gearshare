@@ -76,3 +76,18 @@ listés un par un avec leur adaptation.
 dates, cliquait sur « Réserver », et perdait tout à la connexion. Le critère et la recette passaient, parce qu'ils
 suivaient le lien « Connectez-vous » et non le geste naturel. Détail dans
 [la review](../features/recherche/review.md).
+
+## 20 décembre 2026 — Nouvelle interface
+
+**Décisions** : direction visuelle, CSS écrit à la main et commande de démonstration choisis par l'agent, à valider
+dans la pull request.
+
+**Ce que les captures ont montré** : les tests et les recettes étaient verts, mais la première série de captures
+révélait six défauts, dont un onglet coupé et des champs qui dépassaient sur téléphone. Aucun test ne les voyait.
+
+**Ce que la relecture a trouvé** : les données de démonstration étaient trop sages. Avec un nom de 80 lettres
+sans espace, accepté par l'API, tout le catalogue débordait pour tous les visiteurs. Détail dans
+[la review](../features/refonte-front/review.md).
+
+**Ce que l'agent a ajouté sans qu'on le demande** : les données de démonstration et les tests du frontend, qui
+n'en avait aucun.
