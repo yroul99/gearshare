@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -10,9 +10,14 @@ from app.templating import templates
 router = APIRouter()
 
 
-def reservations_de(token: str | None, item_id: int) -> list[dict]:
-    """Les réservations d'un item. Un visiteur sans jeton ne les voit pas (route authentifiée)."""
-    return api_client.list_reservations(token, item_id) if token else []
+def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
+    """Ce qu'affiche la page d'un item. Les créneaux pris sont publics ; `reservations` ne contient
+    que celles de l'utilisateur connecté (comme emprunteur ou comme prêteur)."""
+    return {
+        "item": api_client.get_item(item_id),
+        "creneaux": api_client.list_creneaux(item_id),
+        "reservations": api_client.list_reservations(token, item_id) if token else [],
+    }
 
 
 @router.get("/items", response_class=HTMLResponse)
@@ -57,8 +62,4 @@ def create_item(
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
 def item_detail_page(request: Request, item_id: int, token: Token) -> HTMLResponse:
-    item = api_client.get_item(item_id)
-    reservations = reservations_de(token, item_id)
-    return templates.TemplateResponse(
-        request, "items/detail.html", {"item": item, "reservations": reservations}
-    )
+    return templates.TemplateResponse(request, "items/detail.html", contexte_detail(token, item_id))

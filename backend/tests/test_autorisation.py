@@ -6,7 +6,9 @@
 | POST /items                              | Authentifié ; propriétaire = l'auteur du jeton |
 | PUT, PATCH, DELETE /items/{id}           | Le propriétaire de l'item                      |
 | POST /reservations                       | Authentifié, sauf le propriétaire de l'item    |
-| GET /reservations, GET /reservations/{id}| Authentifié                                    |
+| GET /items/{id}/creneaux                 | Tout le monde (dates seules)                   |
+| GET /reservations                        | Authentifié ; seulement les siennes            |
+| GET /reservations/{id}                   | L'emprunteur ou le propriétaire de l'item      |
 | PATCH /reservations/{id} (annulation)    | L'emprunteur ou le propriétaire de l'item      |
 | GET /auth/me                             | Authentifié                                    |
 """
@@ -137,7 +139,7 @@ def test_autre_utilisateur_reserve_en_son_nom(
     assert response.json()["borrower_id"] == bob.id
 
 
-# --- GET /reservations, GET /reservations/{id} : authentifié ------------------
+# --- GET /reservations, GET /reservations/{id} : emprunteur ou prêteur ---------
 
 
 def test_anonyme_ne_peut_pas_lire_les_reservations(
@@ -148,11 +150,23 @@ def test_anonyme_ne_peut_pas_lire_les_reservations(
 
 
 @pytest.mark.parametrize("qui", ["alice", "bob"])
-def test_utilisateur_connecte_peut_lire_les_reservations(
+def test_emprunteur_et_preteur_lisent_la_reservation(
     clients: dict[str, TestClient], reservation_active: Reservation, qui: str
 ) -> None:
-    assert clients[qui].get("/reservations").status_code == 200
+    liste = clients[qui].get("/reservations").json()
+
+    assert [r["id"] for r in liste] == [reservation_active.id]
     assert clients[qui].get(f"/reservations/{reservation_active.id}").status_code == 200
+
+
+def test_un_tiers_ne_voit_pas_la_reservation(
+    client_carol: TestClient, reservation_active: Reservation
+) -> None:
+    item_id = reservation_active.item_id
+
+    assert client_carol.get("/reservations").json() == []
+    assert client_carol.get("/reservations", params={"item_id": item_id}).json() == []
+    assert client_carol.get(f"/reservations/{reservation_active.id}").status_code == 403
 
 
 # --- PATCH /reservations/{id} : emprunteur ou propriétaire de l'item ---------

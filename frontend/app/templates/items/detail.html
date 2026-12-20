@@ -16,9 +16,20 @@
   <p class="alerte alerte-succes">Votre réservation est enregistrée.</p>
 {% endif %}
 
-<h2>Réservations</h2>
+<h2>Créneaux déjà réservés</h2>
+
+{% if creneaux %}
+  <ul>
+    {% for creneau in creneaux %}
+      <li>Du {{ creneau.date_debut }} au {{ creneau.date_fin }}</li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>Aucun : toutes les dates sont libres.</p>
+{% endif %}
 
 {% if reservations %}
+  <h2>Vos réservations sur ce matériel</h2>
   <table>
     <thead>
       <tr><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>
@@ -42,10 +53,8 @@
       {% endfor %}
     </tbody>
   </table>
-{% elif request.cookies.get("access_token") %}
-  <p>Aucune réservation pour le moment.</p>
-{% else %}
-  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour voir les réservations et réserver.</p>
+{% elif not request.cookies.get("access_token") %}
+  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour réserver.</p>
 {% endif %}
 
 <h2>Réserver</h2>

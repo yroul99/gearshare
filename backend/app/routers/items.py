@@ -2,16 +2,20 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 
-from app.api.deps import CurrentUser, get_item_service
+from app.api.deps import CurrentUser, get_item_service, get_reservation_service
 from app.models.item import Item
+from app.models.reservation import Reservation
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.reservation import CreneauRead
 from app.services.item import ItemService
+from app.services.reservation import ReservationService
 
 router = APIRouter(prefix="/items", tags=["items"])
 
 NOT_FOUND = {404: {"description": "Item inexistant"}}
 
 ItemServiceDep = Annotated[ItemService, Depends(get_item_service)]
+ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_service)]
 
 
 @router.get(
@@ -54,6 +58,17 @@ def search_items(service: ItemServiceDep, q: str = Query(min_length=1)) -> list[
 )
 def get_item(service: ItemServiceDep, item_id: int = Path(ge=1)) -> Item:
     return service.get(item_id)
+
+
+@router.get(
+    "/{item_id}/creneaux",
+    response_model=list[CreneauRead],
+    summary="Lister les créneaux déjà réservés",
+    description="Public : uniquement les dates en cours ou à venir, jamais l'emprunteur.",
+    responses=NOT_FOUND,
+)
+def list_creneaux(service: ReservationServiceDep, item_id: int = Path(ge=1)) -> list[Reservation]:
+    return service.creneaux_occupes(item_id)
 
 
 @router.post(

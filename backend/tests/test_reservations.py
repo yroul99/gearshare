@@ -1,11 +1,14 @@
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Item, Reservation, User
+from app.repositories.reservation import ReservationRepository
 
 RESERVATION_INEXISTANTE = 999_999
 
@@ -118,6 +121,79 @@ def test_creer_reservation_sur_creneau_deja_pris_renvoie_409(
 
     assert response.status_code == 409
     assert response.json()["detail"] == "Ce créneau est déjà réservé"
+
+
+# --- Le créneau est aussi protégé par la base ---------------------------------
+
+
+def _reservation(item: Item, emprunteur: User, debut: date, fin: date, statut: str) -> Reservation:
+    return Reservation(item_id=item.id, borrower_id=emprunteur.id,
+                       date_debut=debut, date_fin=fin, statut=statut)
+
+
+def test_la_base_refuse_deux_reservations_actives_qui_se_chevauchent(
+    db: Session, reservation_active: Reservation, item_velo: Item, carol: User
+) -> None:
+    conflit = _reservation(item_velo, carol, date(2026, 9, 4), date(2026, 9, 8), "active")
+
+    with pytest.raises(IntegrityError, match="reservations_sans_chevauchement"), db.begin_nested():
+        db.add(conflit)
+        db.flush()
+
+
+@pytest.mark.parametrize(
+    ("debut", "fin", "statut"),
+    [(date(2026, 9, 5), date(2026, 9, 8), "active"), (date(2026, 9, 2), date(2026, 9, 4), "annulee")],
+    ids=["jointive", "annulee"],
+)
+def test_la_base_accepte_une_reservation_jointive_ou_annulee(
+    db: Session, reservation_active: Reservation, item_velo: Item, carol: User,
+    debut: date, fin: date, statut: str,
+) -> None:
+    db.add(_reservation(item_velo, carol, debut, fin, statut))
+
+    db.flush()   # ne lève pas
+
+
+def test_creneau_pris_entre_la_verification_et_l_insertion_renvoie_409(
+    client_carol: TestClient, client_bob: TestClient, reservation_active: Reservation,
+    item_velo: Item, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Deux requêtes simultanées : celle de Carol a vérifié le créneau avant l'insertion de Bob.
+    monkeypatch.setattr(ReservationRepository, "find_chevauchements", lambda *args: [])
+
+    response = client_carol.post("/reservations", json=_payload(item_velo.id))
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Ce créneau est déjà réservé"
+    assert len(client_bob.get("/reservations").json()) == 1
+
+
+# --- GET /items/{item_id}/creneaux ---------------------------------------------
+
+
+def test_creneaux_publics_ne_donnent_que_les_dates_actives_a_venir(
+    client: TestClient, db: Session, item_velo: Item, bob: User
+) -> None:
+    jour = date.today()
+    a_venir = (jour + timedelta(days=10), jour + timedelta(days=12))
+    db.add_all([
+        _reservation(item_velo, bob, *a_venir, "active"),
+        _reservation(item_velo, bob, jour + timedelta(days=20), jour + timedelta(days=22), "annulee"),
+        _reservation(item_velo, bob, jour - timedelta(days=9), jour - timedelta(days=7), "active"),
+    ])
+    db.flush()
+
+    response = client.get(f"/items/{item_velo.id}/creneaux")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"date_debut": a_venir[0].isoformat(), "date_fin": a_venir[1].isoformat()}
+    ]
+
+
+def test_creneaux_d_un_item_inexistant_renvoie_404(client: TestClient) -> None:
+    assert client.get("/items/999999/creneaux").status_code == 404
 
 
 # --- GET /reservations -------------------------------------------------------

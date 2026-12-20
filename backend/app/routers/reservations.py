@@ -17,8 +17,11 @@ ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_se
 @router.get(
     "",
     response_model=list[ReservationRead],
-    summary="Lister les réservations",
-    description="Filtrable par `item_id`, paginé par `skip` et `limit` (plafonné à 100).",
+    summary="Lister ses réservations",
+    description=(
+        "Les réservations dont l'utilisateur connecté est l'emprunteur ou le prêteur. "
+        "Filtrable par `item_id`, paginé par `skip` et `limit` (plafonné à 100)."
+    ),
 )
 def list_reservations(
     current_user: CurrentUser,
@@ -27,7 +30,9 @@ def list_reservations(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[Reservation]:
-    return service.list_reservations(item_id=item_id, skip=skip, limit=limit)
+    return service.list_reservations(
+        current_user_id=current_user.id, item_id=item_id, skip=skip, limit=limit
+    )
 
 
 @router.post(
@@ -60,12 +65,12 @@ def create_reservation(
     "/{reservation_id}",
     response_model=ReservationRead,
     summary="Consulter une réservation",
-    responses=NOT_FOUND,
+    responses={**NOT_FOUND, 403: {"description": "Ni emprunteur, ni prêteur"}},
 )
 def get_reservation(
     current_user: CurrentUser, service: ReservationServiceDep, reservation_id: int = Path(ge=1)
 ) -> Reservation:
-    return service.get(reservation_id)
+    return service.consulter(reservation_id, current_user_id=current_user.id)
 
 
 @router.patch(
