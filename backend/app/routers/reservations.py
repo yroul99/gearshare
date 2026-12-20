@@ -49,12 +49,12 @@ def list_reservations(
     summary="Réserver un item",
     description=(
         "Crée une réservation au statut `active`. "
-        "`date_fin` doit être strictement postérieure à `date_debut`."
+        "`date_fin` doit être strictement postérieure à `date_debut`, qui ne peut pas être passée."
     ),
     responses={
         404: {"description": "Item ou emprunteur inexistant"},
         409: {"description": "Item indisponible ou créneau déjà réservé"},
-        422: {"description": "Dates incohérentes ou champ invalide"},
+        422: {"description": "Dates incohérentes ou passées, ou champ invalide"},
     },
 )
 def create_reservation(
