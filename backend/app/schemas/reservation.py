@@ -33,6 +33,7 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: Literal["active", "annulee", "terminee"]
+    avis_depose: bool
 
 
 class CreneauRead(BaseModel):

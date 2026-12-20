@@ -2,9 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 
-from app.api.deps import CurrentUser, get_reservation_service
+from app.api.deps import CurrentUser, get_avis_service, get_reservation_service
+from app.models.avis import Avis
 from app.models.reservation import Reservation
+from app.schemas.avis import AvisCreate, AvisRead
 from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.services.avis import AvisService
 from app.services.reservation import ReservationService
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
@@ -12,6 +15,7 @@ router = APIRouter(prefix="/reservations", tags=["reservations"])
 NOT_FOUND = {404: {"description": "Réservation inexistante"}}
 
 ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_service)]
+AvisServiceDep = Annotated[AvisService, Depends(get_avis_service)]
 
 
 @router.get(
@@ -94,3 +98,29 @@ def update_reservation(
     reservation_id: int = Path(ge=1),
 ) -> Reservation:
     return service.changer_statut(reservation_id, payload.statut, current_user_id=current_user.id)
+
+
+@router.post(
+    "/{reservation_id}/avis",
+    response_model=AvisRead,
+    status_code=201,
+    summary="Donner son avis sur un prêt terminé",
+    description="Par l'emprunteur, une seule fois par prêt. Un avis ne se modifie pas.",
+    responses={
+        **NOT_FOUND,
+        403: {"description": "L'utilisateur n'est pas l'emprunteur"},
+        409: {"description": "Prêt non terminé, ou avis déjà donné"},
+    },
+)
+def create_avis(
+    payload: AvisCreate,
+    current_user: CurrentUser,
+    service: AvisServiceDep,
+    reservation_id: int = Path(ge=1),
+) -> Avis:
+    return service.noter(
+        reservation_id,
+        note=payload.note,
+        commentaire=payload.commentaire,
+        current_user_id=current_user.id,
+    )

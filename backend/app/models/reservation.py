@@ -59,6 +59,10 @@ class Reservation(Base):
         back_populates="reservation", cascade="all, delete-orphan"
     )
 
+    @property
+    def avis_depose(self) -> bool:
+        return self.avis is not None
+
 
 # Nécessaire pour mélanger « = » et « && » dans un index GiST. En production, c'est la migration qui
 # la crée ; ici, c'est pour `create_all`, utilisé par les tests.

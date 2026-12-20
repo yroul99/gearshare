@@ -39,7 +39,7 @@ def test_creer_reservation_renvoie_201_au_statut_active(
     assert isinstance(corps["id"], int)
     assert corps == {
         "id": corps["id"], "item_id": item_velo.id, "borrower_id": bob.id,
-        "date_debut": "2026-09-01", "date_fin": "2026-09-05", "statut": "active",
+        "date_debut": "2026-09-01", "date_fin": "2026-09-05", "statut": "active", "avis_depose": False,
     }
 
 

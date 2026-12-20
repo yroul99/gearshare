@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.exceptions import (
     AccesRefuse,
+    ConflitAvis,
     ConflitReservation,
     DomainError,
     EmailDejaUtilise,
@@ -19,6 +20,7 @@ app.include_router(reservations.router)
 STATUS_PAR_EXCEPTION: dict[type[DomainError], int] = {
     RessourceIntrouvable: 404,
     ConflitReservation: 409,
+    ConflitAvis: 409,
     EmailDejaUtilise: 409,
     AccesRefuse: 403,
 }

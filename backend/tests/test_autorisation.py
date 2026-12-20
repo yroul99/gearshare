@@ -11,6 +11,8 @@
 | GET /reservations/{id}                   | L'emprunteur ou le propriétaire de l'item      |
 | PATCH /reservations/{id} (annulation)    | L'emprunteur ou le propriétaire de l'item      |
 | PATCH /reservations/{id} (clôture)       | Le propriétaire de l'item                      |
+| POST /reservations/{id}/avis             | L'emprunteur                                   |
+| GET /items/{id}/avis                     | Tout le monde                                  |
 | GET /auth/me                             | Authentifié                                    |
 """
 
@@ -21,7 +23,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AccesRefuse
-from app.models import Item, Reservation, User
+from app.models import Avis, Item, Reservation, User
 from app.repositories.item import ItemRepository
 from app.services.item import ItemService
 
@@ -219,6 +221,45 @@ def test_ac_01_3_seul_le_preteur_peut_cloturer(
     assert response.status_code == 403
     db.refresh(reservation_active)
     assert reservation_active.statut == "active"
+
+
+# --- POST /reservations/{id}/avis : emprunteur ; GET /items/{id}/avis : public ---
+
+
+def test_ac_02_3_anonyme_ne_peut_pas_noter(
+    client: TestClient, db: Session, pret_termine: Reservation
+) -> None:
+    _assert_401(client.post(f"/reservations/{pret_termine.id}/avis", json={"note": 4}))
+
+    assert db.query(Avis).count() == 0
+
+
+@pytest.mark.parametrize("qui", ["alice", "carol"], ids=["preteur", "tiers"])
+def test_ac_02_4_seul_l_emprunteur_peut_noter(
+    clients: dict[str, TestClient], db: Session, pret_termine: Reservation, qui: str
+) -> None:
+    response = clients[qui].post(f"/reservations/{pret_termine.id}/avis", json={"note": 4})
+
+    assert response.status_code == 403
+    assert db.query(Avis).count() == 0
+
+
+def test_auteur_dans_le_corps_est_refuse(
+    client_carol: TestClient, db: Session, pret_termine: Reservation, bob: User
+) -> None:
+    response = client_carol.post(
+        f"/reservations/{pret_termine.id}/avis", json={"note": 1, "borrower_id": bob.id}
+    )
+
+    assert response.status_code == 422
+    assert db.query(Avis).count() == 0
+
+
+@pytest.mark.parametrize("qui", ["anonyme", "alice", "bob"])
+def test_lecture_des_avis_est_publique(
+    clients: dict[str, TestClient], item_velo: Item, qui: str
+) -> None:
+    assert clients[qui].get(f"/items/{item_velo.id}/avis").status_code == 200
 
 
 # --- GET /auth/me ------------------------------------------------------------
