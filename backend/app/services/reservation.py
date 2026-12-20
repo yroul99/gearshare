@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Literal
 
 from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
 from app.models.reservation import Reservation
@@ -54,6 +55,22 @@ class ReservationService:
             Reservation(item_id=item_id, borrower_id=borrower_id,
                         date_debut=debut, date_fin=fin, statut="active")
         )
+
+    def changer_statut(
+        self, reservation_id: int, statut: Literal["annulee", "terminee"], *, current_user_id: int
+    ) -> Reservation:
+        if statut == "terminee":
+            return self.cloturer(reservation_id, current_user_id=current_user_id)
+        return self.annuler(reservation_id, current_user_id=current_user_id)
+
+    def cloturer(self, reservation_id: int, *, current_user_id: int) -> Reservation:
+        reservation = self.get(reservation_id)
+        if reservation.item.owner_id != current_user_id:
+            raise AccesRefuse("Seul le propriétaire du matériel peut clôturer ce prêt")
+        if reservation.statut != "active":
+            raise ConflitReservation("Seule une réservation active peut être clôturée")
+        reservation.statut = "terminee"
+        return self.reservations.add(reservation)
 
     def annuler(self, reservation_id: int, *, current_user_id: int) -> Reservation:
         reservation = self.consulter(reservation_id, current_user_id=current_user_id)

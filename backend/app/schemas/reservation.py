@@ -21,7 +21,7 @@ class ReservationCreate(BaseModel):
 class ReservationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    statut: Literal["annulee"]
+    statut: Literal["annulee", "terminee"]
 
 
 class ReservationRead(BaseModel):

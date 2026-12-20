@@ -10,6 +10,7 @@
 | GET /reservations                        | Authentifié ; seulement les siennes            |
 | GET /reservations/{id}                   | L'emprunteur ou le propriétaire de l'item      |
 | PATCH /reservations/{id} (annulation)    | L'emprunteur ou le propriétaire de l'item      |
+| PATCH /reservations/{id} (clôture)       | Le propriétaire de l'item                      |
 | GET /auth/me                             | Authentifié                                    |
 """
 
@@ -195,6 +196,29 @@ def test_autre_utilisateur_ne_peut_pas_annuler(
 
     assert response.status_code == 403
     assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "active"
+
+
+CLOTURER = {"statut": "terminee"}
+
+
+def test_ac_01_2_anonyme_ne_peut_pas_cloturer(
+    client: TestClient, db: Session, reservation_active: Reservation
+) -> None:
+    _assert_401(client.patch(f"/reservations/{reservation_active.id}", json=CLOTURER))
+
+    db.refresh(reservation_active)
+    assert reservation_active.statut == "active"
+
+
+@pytest.mark.parametrize("qui", ["bob", "carol"], ids=["emprunteur", "tiers"])
+def test_ac_01_3_seul_le_preteur_peut_cloturer(
+    clients: dict[str, TestClient], db: Session, reservation_active: Reservation, qui: str
+) -> None:
+    response = clients[qui].patch(f"/reservations/{reservation_active.id}", json=CLOTURER)
+
+    assert response.status_code == 403
+    db.refresh(reservation_active)
+    assert reservation_active.statut == "active"
 
 
 # --- GET /auth/me ------------------------------------------------------------

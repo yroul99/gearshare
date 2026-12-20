@@ -76,9 +76,16 @@ def get_reservation(
 @router.patch(
     "/{reservation_id}",
     response_model=ReservationRead,
-    summary="Annuler une réservation",
-    description='Seul changement autorisé : `{"statut": "annulee"}`, sur une réservation active.',
-    responses={**NOT_FOUND, 409: {"description": "Réservation déjà annulée ou terminée"}},
+    summary="Annuler ou clôturer une réservation",
+    description=(
+        "Sur une réservation active uniquement. `annulee` : par l'emprunteur ou le prêteur. "
+        "`terminee` : par le prêteur, quand le matériel est rendu."
+    ),
+    responses={
+        **NOT_FOUND,
+        403: {"description": "L'utilisateur n'a pas le droit de faire ce changement"},
+        409: {"description": "Réservation déjà annulée ou terminée"},
+    },
 )
 def update_reservation(
     payload: ReservationUpdate,
@@ -86,4 +93,4 @@ def update_reservation(
     service: ReservationServiceDep,
     reservation_id: int = Path(ge=1),
 ) -> Reservation:
-    return service.annuler(reservation_id, current_user_id=current_user.id)
+    return service.changer_statut(reservation_id, payload.statut, current_user_id=current_user.id)

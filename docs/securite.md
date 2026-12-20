@@ -12,6 +12,7 @@
 | Lister les réservations | Utilisateur authentifié ; seulement celles où il est emprunteur ou prêteur | `401` |
 | Consulter une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | Annuler une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
+| Clôturer un prêt | Le propriétaire du matériel uniquement | `401` / `403` |
 | `GET /auth/me` | Utilisateur authentifié | `401` |
 
 Chaque ligne est couverte par trois tests (anonyme, propriétaire, autre utilisateur) dans
