@@ -18,6 +18,9 @@ class ItemService:
     def list_items(self, filtres: FiltresItems, *, skip: int = 0, limit: int = 20) -> list[Item]:
         return self.items.list_items(filtres, skip=skip, limit=limit)
 
+    def compter(self, filtres: FiltresItems) -> int:
+        return self.items.compter(filtres)
+
     def create(self, data: dict[str, Any], *, owner_id: int) -> Item:
         return self.items.add(Item(**data, owner_id=owner_id))
 

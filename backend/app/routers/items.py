@@ -31,11 +31,15 @@ ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_se
         "Du plus récent au plus ancien. `q` : chaque mot doit être dans le titre ou la description. Avec `date_debut` et `date_fin`, seulement le matériel que l'on "
         "pourrait réserver sur ce créneau."
     ),
+    responses={200: {"headers": {"X-Total-Count": {
+        "description": "Nombre total de résultats, toutes pages confondues", "schema": {"type": "integer"},
+    }}}},
 )
 def list_items(
-    service: ItemServiceDep, recherche: Annotated[ItemRecherche, Query()]
+    service: ItemServiceDep, recherche: Annotated[ItemRecherche, Query()], response: Response
 ) -> list[Item]:
     filtres = FiltresItems(**recherche.model_dump(exclude={"skip", "limit"}))
+    response.headers["X-Total-Count"] = str(service.compter(filtres))
     return service.list_items(filtres, skip=recherche.skip, limit=recherche.limit)
 
 

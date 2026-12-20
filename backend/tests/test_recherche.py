@@ -170,3 +170,43 @@ def test_rech_filtres_combines(
     db.flush()
 
     assert _titres(client, q="tente", tarif_max=20, **creneau(11, 13)) == {"Tente"}
+
+
+# --- US-03 : parcourir tous les résultats ------------------------------------------------
+
+
+def test_rech_ac_03_1_pages_sans_doublon_avec_filtres_et_total(
+    client: TestClient, db: Session, item_velo: Item, alice: User
+) -> None:
+    db.add_all([Item(owner_id=alice.id, titre=f"Tente {n}", tarif_jour=5) for n in range(5)])
+    db.flush()
+
+    pages = [
+        client.get("/items", params={"q": "tente", "limit": 2, "skip": skip}) for skip in (0, 2, 4)
+    ]
+
+    titres = [item["titre"] for page in pages for item in page.json()]
+    assert titres == [f"Tente {n}" for n in (4, 3, 2, 1, 0)]
+    assert [page.headers["X-Total-Count"] for page in pages] == ["5", "5", "5"]
+
+
+def test_rech_total_tient_compte_des_dates(
+    client: TestClient, reservation_a_venir: Reservation, item_tente: Item
+) -> None:
+    assert client.get("/items").headers["X-Total-Count"] == "2"
+    assert client.get("/items", params=creneau(11, 13)).headers["X-Total-Count"] == "1"
+
+
+def test_rech_ac_03_2_aucun_resultat_total_zero(client: TestClient, item_velo: Item) -> None:
+    response = client.get("/items", params={"q": "introuvable"})
+
+    assert (response.json(), response.headers["X-Total-Count"]) == ([], "0")
+
+
+def test_rech_ac_03_3_page_au_dela_de_la_fin_vide_sans_erreur(
+    client: TestClient, item_velo: Item
+) -> None:
+    response = client.get("/items", params={"skip": 1000})
+
+    assert response.status_code == 200
+    assert (response.json(), response.headers["X-Total-Count"]) == ([], "1")

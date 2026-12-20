@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, exists, or_, select
+from sqlalchemy import ColumnElement, exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -66,6 +66,9 @@ class ItemRepository:
             .limit(limit)
         )
         return list(self.db.scalars(stmt))
+
+    def compter(self, filtres: FiltresItems) -> int:
+        return self.db.scalar(select(func.count(Item.id)).where(*_conditions(filtres))) or 0
 
     def add(self, item: Item) -> Item:
         self.db.add(item)

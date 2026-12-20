@@ -50,7 +50,7 @@ class ItemRecherche(BaseModel):
     tarif_max: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
     date_debut: date | None = None
     date_fin: date | None = None
-    skip: int = Field(default=0, ge=0)
+    skip: int = Field(default=0, ge=0, le=2**31 - 1)   # au-delà, PostgreSQL renvoie une erreur
     limit: int = Field(default=20, ge=1, le=100)
 
     @model_validator(mode="after")
