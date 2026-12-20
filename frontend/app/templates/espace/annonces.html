@@ -38,9 +38,13 @@
           <td>{{ "Disponible" if item.disponible else "Indisponible" }}</td>
           <td>
             <a href="/items/{{ item.id }}/modifier">Modifier</a>
-            <form method="post" action="/items/{{ item.id }}/supprimer">
-              <button type="submit">Supprimer</button>
-            </form>
+            <details>
+              <summary>Supprimer</summary>
+              <form method="post" action="/items/{{ item.id }}/supprimer">
+                <p>La suppression est définitive.</p>
+                <button type="submit">Confirmer la suppression</button>
+              </form>
+            </details>
           </td>
         </tr>
       {% endfor %}

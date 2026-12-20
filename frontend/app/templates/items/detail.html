@@ -51,7 +51,7 @@
         <tr>
           <td>{{ reservation.date_debut }}</td>
           <td>{{ reservation.date_fin }}</td>
-          <td>{{ statut(reservation) }}</td>
+          <td>{{ statut(reservation, pour_preteur=est_preteur) }}</td>
           <td>
             {% if reservation.statut == "active" %}
               <form method="post" action="/reservations/{{ reservation.id }}">

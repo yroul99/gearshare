@@ -5,9 +5,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload, load_only, selectinload
 
-from app.core.exceptions import ConflitReservation
+from app.core.exceptions import ConflitReservation, RessourceIntrouvable
 from app.models.item import Item
-from app.models.reservation import SANS_CHEVAUCHEMENT, Reservation
+from app.models.reservation import ITEM_RESERVE, SANS_CHEVAUCHEMENT, Reservation
 
 Role = Literal["emprunteur", "preteur"]
 
@@ -71,8 +71,11 @@ class ReservationRepository:
                 self.db.add(reservation)
                 self.db.flush()
         except IntegrityError as exc:
-            if getattr(exc.orig, "diag", None) and exc.orig.diag.constraint_name == SANS_CHEVAUCHEMENT:
+            contrainte = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if contrainte == SANS_CHEVAUCHEMENT:
                 raise ConflitReservation("Ce créneau est déjà réservé") from exc
+            if contrainte == ITEM_RESERVE:   # annonce supprimée pendant la demande
+                raise RessourceIntrouvable("Ce matériel n'existe plus") from exc
             raise
         self.db.refresh(reservation)
         return reservation

@@ -1,8 +1,8 @@
 # GearShare
 
-Plateforme de prêt de matériel entre étudiants : publier du matériel, le réserver sur un créneau,
-suivre ses emprunts et ses prêts, laisser un avis. Projet du module *Fullstack data application* (ESIEE, E5), réalisé
-individuellement par Yoan Roul avec des agents de code.
+Plateforme de prêt de matériel entre étudiants : publier du matériel, le réserver sur un créneau, suivre
+ses emprunts et ses prêts, laisser un avis. Projet du module *Fullstack data application* (ESIEE, E5),
+réalisé individuellement par Yoan Roul avec des agents de code.
 
 ## Démarrer
 

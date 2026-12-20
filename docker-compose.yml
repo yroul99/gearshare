@@ -29,6 +29,8 @@ services:
   backend:
     build: ./backend
     env_file: .env
+    environment:
+      TZ: Europe/Paris   # « aujourd'hui » est celui des utilisateurs
     depends_on:
       migrate:
         condition: service_completed_successfully

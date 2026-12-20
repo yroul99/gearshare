@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from app.api_client import ApiError
 from app.auth import COOKIE_JETON
@@ -43,6 +44,15 @@ def formulaire_illisible(request: Request, exc: RequestValidationError) -> Respo
     """Le navigateur bloque déjà ces envois ; sinon, une page plutôt que le JSON brut de FastAPI."""
     message = "Le formulaire est incomplet ou contient une valeur invalide. Revenez en arrière."
     return templates.TemplateResponse(request, "erreur.html", {"message": message}, status_code=422)
+
+
+@app.exception_handler(HTTPException)
+def adresse_inconnue(request: Request, exc: HTTPException) -> Response:
+    """Adresse inexistante (404), ou action ouverte comme une page (405)."""
+    message = "Cette page n'existe pas ou plus."
+    return templates.TemplateResponse(
+        request, "erreur.html", {"message": message}, status_code=exc.status_code
+    )
 
 
 @app.get("/", include_in_schema=False)
