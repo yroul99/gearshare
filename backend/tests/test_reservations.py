@@ -363,6 +363,30 @@ def test_ac_01_4_cloturer_une_reservation_non_active_est_refuse(
     assert client_alice.get(f"/reservations/{reservation_active.id}").json()["statut"] == statut
 
 
+def test_ac_01_6_cloturer_un_pret_pas_encore_commence_est_refuse(
+    client_alice: TestClient, client_bob: TestClient, reservation_a_venir: Reservation
+) -> None:
+    url = f"/reservations/{reservation_a_venir.id}"
+
+    response = client_alice.patch(url, json=CLOTURER)
+
+    assert response.status_code == 409
+    assert "pas encore commencé" in response.json()["detail"]
+    assert client_alice.get(url).json()["statut"] == "active"
+    assert client_bob.post(f"{url}/avis", json={"note": 1}).status_code == 409
+
+
+def test_ac_01_6_cloturer_des_le_premier_jour_est_accepte(
+    client_alice: TestClient, db: Session, reservation_a_venir: Reservation
+) -> None:
+    reservation_a_venir.date_debut = dans(0)
+    db.flush()
+
+    response = client_alice.patch(f"/reservations/{reservation_a_venir.id}", json=CLOTURER)
+
+    assert response.status_code == 200
+
+
 def test_ac_01_5_cloturer_une_reservation_inexistante_renvoie_404(client_alice: TestClient) -> None:
     response = client_alice.patch(f"/reservations/{RESERVATION_INEXISTANTE}", json=CLOTURER)
 
