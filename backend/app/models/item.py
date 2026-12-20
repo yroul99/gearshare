@@ -41,6 +41,8 @@ class Item(Base):
     )
 
     owner: Mapped["User"] = relationship(back_populates="items")
+    # passive_deletes="all" : SQLAlchemy ne touche pas aux réservations, c'est la base qui refuse de
+    # supprimer un item déjà réservé.
     reservations: Mapped[list["Reservation"]] = relationship(
-        back_populates="item", cascade="all, delete-orphan"
+        back_populates="item", passive_deletes="all"
     )

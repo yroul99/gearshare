@@ -135,8 +135,12 @@ def update_item(
     status_code=204,
     response_class=Response,
     summary="Supprimer un item",
-    description="Supprime l'item. Réponse sans corps.",
-    responses={204: {"description": "Item supprimé"}, **NOT_FOUND},
+    description="Supprime un item qui n'a jamais été réservé. Réponse sans corps.",
+    responses={
+        204: {"description": "Item supprimé"},
+        409: {"description": "Item déjà réservé, même si la réservation est annulée ou terminée"},
+        **NOT_FOUND,
+    },
 )
 def delete_item(current_user: CurrentUser, service: ItemServiceDep, item_id: int = Path(ge=1)) -> None:
     service.delete(item_id, current_user_id=current_user.id)

@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from app.core.exceptions import (
     AccesRefuse,
     ConflitAvis,
+    ConflitItem,
     ConflitReservation,
     DomainError,
     EmailDejaUtilise,
@@ -22,6 +23,7 @@ STATUS_PAR_EXCEPTION: dict[type[DomainError], int] = {
     RessourceIntrouvable: 404,
     ConflitReservation: 409,
     ConflitAvis: 409,
+    ConflitItem: 409,
     EmailDejaUtilise: 409,
     AccesRefuse: 403,
 }
