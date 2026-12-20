@@ -2,11 +2,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 
-from app.api.deps import CurrentUser, get_item_service, get_reservation_service
+from app.api.deps import CurrentUser, get_avis_service, get_item_service, get_reservation_service
+from app.models.avis import Avis
 from app.models.item import Item
 from app.models.reservation import Reservation
+from app.schemas.avis import AvisRead
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 from app.schemas.reservation import CreneauRead
+from app.services.avis import AvisService
 from app.services.item import ItemService
 from app.services.reservation import ReservationService
 
@@ -14,6 +17,7 @@ router = APIRouter(prefix="/items", tags=["items"])
 
 NOT_FOUND = {404: {"description": "Item inexistant"}}
 
+AvisServiceDep = Annotated[AvisService, Depends(get_avis_service)]
 ItemServiceDep = Annotated[ItemService, Depends(get_item_service)]
 ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_service)]
 
@@ -69,6 +73,22 @@ def get_item(service: ItemServiceDep, item_id: int = Path(ge=1)) -> Item:
 )
 def list_creneaux(service: ReservationServiceDep, item_id: int = Path(ge=1)) -> list[Reservation]:
     return service.creneaux_occupes(item_id)
+
+
+@router.get(
+    "/{item_id}/avis",
+    response_model=list[AvisRead],
+    summary="Lister les avis sur un item",
+    description="Public, du plus récent au plus ancien. L'auteur n'est connu que par son nom affiché.",
+    responses=NOT_FOUND,
+)
+def list_avis(
+    service: AvisServiceDep,
+    item_id: int = Path(ge=1),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[Avis]:
+    return service.list_avis(item_id, skip=skip, limit=limit)
 
 
 @router.post(

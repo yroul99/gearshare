@@ -129,3 +129,12 @@ def test_jeton_d_un_utilisateur_supprime_renvoie_401(
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Identifiants invalides"}
+
+
+def test_un_mot_de_passe_refuse_n_est_pas_renvoye_dans_l_erreur(client: TestClient) -> None:
+    response = client.post("/auth/register", json={
+        "email": "dora@esiee.fr", "password": "tropcourt", "display_name": "Dora",
+    })
+
+    assert response.status_code == 422
+    assert "tropcourt" not in response.text

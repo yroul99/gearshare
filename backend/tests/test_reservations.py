@@ -39,7 +39,7 @@ def test_creer_reservation_renvoie_201_au_statut_active(
     assert isinstance(corps["id"], int)
     assert corps == {
         "id": corps["id"], "item_id": item_velo.id, "borrower_id": bob.id,
-        "date_debut": "2026-09-01", "date_fin": "2026-09-05", "statut": "active",
+        "date_debut": "2026-09-01", "date_fin": "2026-09-05", "statut": "active", "avis_depose": False,
     }
 
 
@@ -296,10 +296,58 @@ def test_annuler_reservation_inexistante_renvoie_404(client_bob: TestClient) -> 
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("payload", [{"statut": "active"}, {"statut": "terminee"}, {}])
-def test_patch_reservation_n_accepte_que_l_annulation(
+@pytest.mark.parametrize("payload", [{"statut": "active"}, {}])
+def test_patch_reservation_refuse_un_statut_non_modifiable(
     client_bob: TestClient, reservation_active: Reservation, payload: dict[str, str]
 ) -> None:
     response = client_bob.patch(f"/reservations/{reservation_active.id}", json=payload)
 
     assert response.status_code == 422
+
+
+# --- Clôturer un prêt (fiche « avis », US-01) ---------------------------------
+
+CLOTURER = {"statut": "terminee"}
+
+
+def test_ac_01_1_le_preteur_cloture_et_la_reservation_est_terminee(
+    client_alice: TestClient, client_bob: TestClient, reservation_active: Reservation
+) -> None:
+    url = f"/reservations/{reservation_active.id}"
+
+    response = client_alice.patch(url, json=CLOTURER)
+
+    assert response.status_code == 200
+    assert response.json()["statut"] == "terminee"
+    assert client_alice.get(url).json()["statut"] == "terminee"
+    assert client_bob.get(url).json()["statut"] == "terminee"
+
+
+@pytest.mark.parametrize("statut", ["annulee", "terminee"])
+def test_ac_01_4_cloturer_une_reservation_non_active_est_refuse(
+    client_alice: TestClient, db: Session, reservation_active: Reservation, statut: str
+) -> None:
+    reservation_active.statut = statut
+    db.flush()
+
+    response = client_alice.patch(f"/reservations/{reservation_active.id}", json=CLOTURER)
+
+    assert response.status_code == 409
+    assert client_alice.get(f"/reservations/{reservation_active.id}").json()["statut"] == statut
+
+
+def test_ac_01_5_cloturer_une_reservation_inexistante_renvoie_404(client_alice: TestClient) -> None:
+    response = client_alice.patch(f"/reservations/{RESERVATION_INEXISTANTE}", json=CLOTURER)
+
+    assert response.status_code == 404
+
+
+def test_annuler_une_reservation_terminee_renvoie_409(
+    client_alice: TestClient, client_bob: TestClient, reservation_active: Reservation
+) -> None:
+    client_alice.patch(f"/reservations/{reservation_active.id}", json=CLOTURER)
+
+    response = client_bob.patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+
+    assert response.status_code == 409
+    assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "terminee"

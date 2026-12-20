@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% from "items/_note.html" import reputation %}
 
 {% block title %}{{ item.titre }} — GearShare{% endblock %}
+
+{% set STATUTS = {"active": "Active", "annulee": "Annulée", "terminee": "Terminée"} %}
 
 {% block content %}
 <h1>{{ item.titre }}</h1>
@@ -8,12 +11,16 @@
 <p>{{ item.description or "Pas de description." }}</p>
 <p>Tarif : {{ item.tarif_jour }} € / jour</p>
 <p>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</p>
+<p>Avis : {{ reputation(item) }}</p>
 
 {% if erreur %}
   <p class="alerte alerte-erreur">{{ erreur }}</p>
 {% endif %}
 {% if request.query_params.get("reservation") == "ok" %}
   <p class="alerte alerte-succes">Votre réservation est enregistrée.</p>
+{% endif %}
+{% if request.query_params.get("avis") == "ok" %}
+  <p class="alerte alerte-succes">Merci, votre avis est publié.</p>
 {% endif %}
 
 <h2>Créneaux déjà réservés</h2>
@@ -39,7 +46,7 @@
         <tr>
           <td>{{ reservation.date_debut }}</td>
           <td>{{ reservation.date_fin }}</td>
-          <td>{{ reservation.statut }}</td>
+          <td>{{ STATUTS[reservation.statut] }}</td>
           <td>
             {% if reservation.statut == "active" %}
               <form method="post" action="/reservations/{{ reservation.id }}">
@@ -47,12 +54,38 @@
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit">Annuler</button>
               </form>
+              {% if est_preteur %}
+                <form method="post" action="/reservations/{{ reservation.id }}">
+                  <input type="hidden" name="statut" value="terminee">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <button type="submit">Clôturer</button>
+                </form>
+              {% endif %}
             {% endif %}
           </td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
+
+  {% for reservation in reservations if reservation.statut == "terminee" and not est_preteur and not reservation.avis_depose %}
+    {% set saisie_ici = saisie_avis if saisie_avis and saisie_avis.reservation_id == reservation.id else {} %}
+    <h3>Votre avis sur le prêt du {{ reservation.date_debut }} au {{ reservation.date_fin }}</h3>
+    <form method="post" action="/reservations/{{ reservation.id }}/avis">
+      <input type="hidden" name="item_id" value="{{ item.id }}">
+      <label for="note-{{ reservation.id }}">Note sur 5</label>
+      <select id="note-{{ reservation.id }}" name="note" required>
+        <option value="">Choisir une note</option>
+        {% for valeur in [5, 4, 3, 2, 1] %}
+          <option value="{{ valeur }}" {% if saisie_ici.note == valeur | string %}selected{% endif %}>{{ valeur }}</option>
+        {% endfor %}
+      </select>
+      <label for="commentaire-{{ reservation.id }}">Commentaire (facultatif)</label>
+      <textarea id="commentaire-{{ reservation.id }}" name="commentaire" maxlength="1000">{{ saisie_ici.commentaire or "" }}</textarea>
+      <p>Un avis publié ne peut plus être modifié.</p>
+      <button type="submit">Publier mon avis</button>
+    </form>
+  {% endfor %}
 {% elif not request.cookies.get("access_token") %}
   <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour réserver.</p>
 {% endif %}
@@ -68,6 +101,19 @@
          value="{{ saisie.date_fin if saisie else '' }}" required>
   <button type="submit">Réserver</button>
 </form>
+
+<h2>Avis des emprunteurs</h2>
+
+{% if avis %}
+  {% for un_avis in avis %}
+    <article>
+      <p><strong>{{ un_avis.note }} / 5</strong> par {{ un_avis.auteur.display_name }}, le {{ un_avis.created_at[:10] }}</p>
+      {% if un_avis.commentaire %}<p class="commentaire">{{ un_avis.commentaire }}</p>{% endif %}
+    </article>
+  {% endfor %}
+{% else %}
+  <p>Pas encore d'avis sur ce matériel.</p>
+{% endif %}
 
 <p><a href="/items">Retour à la liste</a></p>
 {% endblock %}

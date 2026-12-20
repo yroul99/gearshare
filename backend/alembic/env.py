@@ -16,7 +16,7 @@ if config.config_file_name is not None:
 
 from app.core.config import settings
 from app.models.base import Base
-from app.models import item, reservation, user  # noqa: F401  ← indispensable
+from app.models import avis, item, reservation, user  # noqa: F401  ← indispensable
 
 # L'URL vient de la configuration (variables d'environnement), pas de alembic.ini.
 config.set_main_option("sqlalchemy.url", settings.database_url)

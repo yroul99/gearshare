@@ -12,6 +12,9 @@
 | Lister les réservations | Utilisateur authentifié ; seulement celles où il est emprunteur ou prêteur | `401` |
 | Consulter une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | Annuler une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
+| Clôturer un prêt | Le propriétaire du matériel uniquement | `401` / `403` |
+| Donner son avis sur un prêt terminé | L'emprunteur uniquement | `401` / `403` |
+| Lire les avis d'un matériel | Tout le monde ; l'auteur n'est connu que par son nom affiché | — |
 | `GET /auth/me` | Utilisateur authentifié | `401` |
 
 Chaque ligne est couverte par trois tests (anonyme, propriétaire, autre utilisateur) dans
@@ -85,3 +88,11 @@ sans autre commande (vérifié après `docker compose down -v` : 129 tests).
 toutes des noms (paramètres `token` / `password`, `jwt_secret` lu depuis la configuration, module
 `secrets`, `${POSTGRES_PASSWORD}` substitué depuis le `.env`) ou les mots de passe factices des
 tests. Aucune valeur secrète réelle n'est dans le code.
+
+## Correctif : des `401` intermittents sur un jeton valide
+
+Pendant la feature « avis », un test a échoué une fois sur plusieurs lancements, jamais au même endroit,
+avec un `401`. Mesuré dans le conteneur pendant 45 s : l'horloge a reculé 4 fois (de 0,7 à 1,4 s), et les
+4 fois PyJWT a refusé le jeton (`ImmatureSignatureError`, `iat` dans le futur). Un utilisateur aurait pu
+être déconnecté juste après sa connexion. `decode_access_token` tolère maintenant 10 s d'écart ; en
+contrepartie, un jeton expiré reste accepté 10 s de plus.

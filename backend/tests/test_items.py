@@ -199,6 +199,7 @@ def test_remplacer_item_remplace_tous_les_champs(
         "id": item_velo.id, "titre": "Vélo pliant", "description": None,
         "tarif_jour": "10.00", "disponible": False,
         "owner": {"id": alice.id, "display_name": "Alice"},
+        "note_moyenne": None, "nombre_avis": 0,
     }
     assert client.get(f"/items/{item_velo.id}").json() == response.json()
 

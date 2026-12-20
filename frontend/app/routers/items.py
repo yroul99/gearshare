@@ -13,9 +13,12 @@ router = APIRouter()
 def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
     """Ce qu'affiche la page d'un item. Les créneaux pris sont publics ; `reservations` ne contient
     que celles de l'utilisateur connecté (comme emprunteur ou comme prêteur)."""
+    item = api_client.get_item(item_id)
     return {
-        "item": api_client.get_item(item_id),
+        "item": item,
+        "est_preteur": bool(token) and api_client.get_me(token)["id"] == item["owner"]["id"],
         "creneaux": api_client.list_creneaux(item_id),
+        "avis": api_client.list_avis(item_id),
         "reservations": api_client.list_reservations(token, item_id) if token else [],
     }
 

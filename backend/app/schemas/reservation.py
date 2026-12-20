@@ -21,7 +21,7 @@ class ReservationCreate(BaseModel):
 class ReservationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    statut: Literal["annulee"]
+    statut: Literal["annulee", "terminee"]
 
 
 class ReservationRead(BaseModel):
@@ -33,6 +33,7 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: Literal["active", "annulee", "terminee"]
+    avis_depose: bool
 
 
 class CreneauRead(BaseModel):

@@ -2,7 +2,7 @@ from datetime import date
 
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import ConflitReservation
 from app.models.item import Item
@@ -23,6 +23,7 @@ class ReservationRepository:
         stmt = (
             select(Reservation)
             .join(Reservation.item)
+            .options(selectinload(Reservation.avis))   # pour `avis_depose`
             .where(or_(Reservation.borrower_id == user_id, Item.owner_id == user_id))
         )
         if item_id is not None:

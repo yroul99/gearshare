@@ -12,6 +12,8 @@ from app.templating import templates
 router = APIRouter()
 
 MESSAGE_DATES_INVALIDES = "Les dates saisies ne sont pas valides."
+NOTES = ("1", "2", "3", "4", "5")
+MESSAGE_AVIS_INVALIDE = "Choisissez une note de 1 à 5 et limitez le commentaire à 1000 caractères."
 
 
 @router.post("/items/{item_id}/reservations")
@@ -60,8 +62,42 @@ def changer_statut(
             "items/detail.html",
             {
                 **contexte_detail(token, item_id),
-                "erreur": "Cette réservation est déjà annulée.",
+                "erreur": exc.detail,   # déjà annulée, ou déjà terminée
             },
             status_code=409,
         )
     return RedirectResponse(f"/items/{item_id}", status_code=303)
+
+
+@router.post("/reservations/{reservation_id}/avis")
+def donner_avis(
+    request: Request,
+    reservation_id: int,
+    token: Token,
+    item_id: Annotated[int, Form()],
+    note: Annotated[str, Form()] = "",
+    commentaire: Annotated[str, Form()] = "",
+) -> Response:
+    # Un formulaire envoie chaque retour à la ligne sous la forme de deux caractères, alors que la limite
+    # affichée par le navigateur n'en compte qu'un.
+    commentaire = commentaire.replace("\r\n", "\n").strip()
+    try:
+        if note not in NOTES:   # vide ou bricolée : même message que si l'API la refusait
+            raise ApiError(422, MESSAGE_AVIS_INVALIDE)
+        api_client.create_avis(token, reservation_id, int(note), commentaire or None)
+    except ApiError as exc:
+        if exc.status_code not in (409, 422):
+            raise  # 401, 403, 404... : le gestionnaire global s'en charge
+        return templates.TemplateResponse(
+            request,
+            "items/detail.html",
+            {
+                **contexte_detail(token, item_id),
+                "erreur": exc.detail if exc.status_code == 409 else MESSAGE_AVIS_INVALIDE,
+                "saisie_avis": {
+                    "reservation_id": reservation_id, "note": note, "commentaire": commentaire,
+                },
+            },
+            status_code=exc.status_code,
+        )
+    return RedirectResponse(f"/items/{item_id}?avis=ok", status_code=303)

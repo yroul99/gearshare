@@ -4,6 +4,8 @@ from typing import Any
 
 import httpx
 
+TAILLE_PAGE = 100   # le maximum accepté par l'API
+
 
 class ApiError(Exception):
     """Erreur renvoyée par le backend, ou backend injoignable."""
@@ -44,6 +46,19 @@ class ApiClient:
             raise ApiError(response.status_code, detail)
         return response.json() if response.content else None
 
+    def _send_tout(
+        self, url: str, *, token: str | None = None, params: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        """Parcourt toutes les pages d'une liste : n'en lire qu'une cacherait des lignes sans le dire."""
+        resultats: list[dict[str, Any]] = []
+        while True:
+            page = self._send("GET", url, token=token, params={
+                **(params or {}), "skip": len(resultats), "limit": TAILLE_PAGE,
+            })
+            resultats += page
+            if len(page) < TAILLE_PAGE:
+                return resultats
+
     def login(self, email: str, password: str) -> dict[str, Any]:
         # formulaire OAuth2 : data= (encodé comme un formulaire), pas json=
         return self._send("POST", "/auth/login", data={"username": email, "password": password})
@@ -55,6 +70,9 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
+    def get_me(self, token: str) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
+
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
         return self._send("GET", "/items", params={"limit": limit})
 
@@ -65,10 +83,13 @@ class ApiClient:
         return self._send("POST", "/items", token=token, json=data)
 
     def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
-        return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
+        return self._send_tout("/reservations", token=token, params={"item_id": item_id})
 
     def list_creneaux(self, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", f"/items/{item_id}/creneaux")
+
+    def list_avis(self, item_id: int) -> list[dict[str, Any]]:
+        return self._send_tout(f"/items/{item_id}/avis")
 
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date
@@ -83,6 +104,16 @@ class ApiClient:
     def update_reservation(self, token: str | None, reservation_id: int, statut: str) -> dict[str, Any]:
         return self._send(
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": statut}
+        )
+
+    def create_avis(
+        self, token: str | None, reservation_id: int, note: int, commentaire: str | None
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
         )
 
 

@@ -31,6 +31,11 @@ def verify_password(plain: str, stored: str) -> bool:
     return hmac.compare_digest(dk, expected)
 
 
+# L'horloge d'un conteneur est parfois recalée en arrière d'une ou deux secondes : sans tolérance, un jeton
+# tout juste émis serait refusé car « émis dans le futur ».
+TOLERANCE_HORLOGE = timedelta(seconds=10)
+
+
 def create_access_token(user_id: int) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -42,5 +47,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> int:
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    payload = jwt.decode(
+        token, settings.jwt_secret, algorithms=["HS256"], leeway=TOLERANCE_HORLOGE
+    )
     return int(payload["sub"])
