@@ -143,7 +143,8 @@ AC-03.4  Given un matériel qui n'existe pas
 - Sécurité : un commentaire est un texte libre affiché à tous ; il doit être échappé. L'auteur vient du
   jeton. La lecture publique ne doit pas exposer d'email.
 - Données existantes : aucune n'est modifiée. Supprimer un matériel supprime ses réservations, donc ses
-  avis : un prêteur peut effacer une mauvaise réputation en republiant son annonce. Accepté pour le MVP.
+  avis : un prêteur peut effacer une mauvaise réputation en republiant son annonce. Accepté pour le MVP ;
+  **levé depuis** par la feature [mon espace](../mon-espace/fiche.md), qui interdit cette suppression.
 - Performance : la moyenne ne doit pas coûter une requête par annonce dans le catalogue.
 
 ### 6.3. Taille estimée

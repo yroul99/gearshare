@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import RessourceIntrouvable
 from app.models import Item, Reservation, User
 from app.repositories.reservation import ReservationRepository
 
@@ -30,7 +32,7 @@ def item_tente(db: Session, alice: User) -> Item:
 
 
 def test_creer_reservation_renvoie_201_au_statut_active(
-    client_bob: TestClient, item_velo: Item, bob: User
+    client_bob: TestClient, item_velo: Item, alice: User, bob: User
 ) -> None:
     response = client_bob.post("/reservations", json=_payload(item_velo.id))
 
@@ -40,6 +42,9 @@ def test_creer_reservation_renvoie_201_au_statut_active(
     assert corps == {
         "id": corps["id"], "item_id": item_velo.id, "borrower_id": bob.id,
         "date_debut": "2026-09-01", "date_fin": "2026-09-05", "statut": "active", "avis_depose": False,
+        "a_cloturer": True,   # ces dates sont passées
+        "item": {"titre": "Vélo de ville", "owner": {"id": alice.id, "display_name": "Alice"}},
+        "borrower": {"display_name": "Bob"},
     }
 
 
@@ -167,6 +172,16 @@ def test_creneau_pris_entre_la_verification_et_l_insertion_renvoie_409(
     assert response.status_code == 409
     assert response.json()["detail"] == "Ce créneau est déjà réservé"
     assert len(client_bob.get("/reservations").json()) == 1
+
+
+def test_annonce_supprimee_entre_la_verification_et_l_insertion_leve_introuvable(
+    db: Session, bob: User
+) -> None:
+    demande = Reservation(item_id=RESERVATION_INEXISTANTE, borrower_id=bob.id, statut="active",
+                          date_debut=date.today(), date_fin=date.today() + timedelta(days=2))
+
+    with pytest.raises(RessourceIntrouvable):
+        ReservationRepository(db).add(demande)
 
 
 # --- GET /items/{item_id}/creneaux ---------------------------------------------
@@ -351,3 +366,157 @@ def test_annuler_une_reservation_terminee_renvoie_409(
 
     assert response.status_code == 409
     assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "terminee"
+
+
+# --- Mes emprunts et mes prêts (fiche « mon espace », US-01 et US-02) --------------
+
+AUJOURD_HUI = date.today()
+
+
+def _dans(jours: int) -> date:
+    return AUJOURD_HUI + timedelta(days=jours)
+
+
+@pytest.fixture
+def item_de_carol(db: Session, carol: User) -> Item:
+    item = Item(owner_id=carol.id, titre="Guitare", tarif_jour=Decimal("6.00"))
+    db.add(item)
+    db.flush()
+    return item
+
+
+def _ajouter(db: Session, *reservations: Reservation) -> None:
+    db.add_all(reservations)
+    db.flush()
+    db.expire_all()
+
+
+def _lister(client: TestClient, role: str) -> list[dict[str, Any]]:
+    response = client.get("/reservations", params={"role": role})
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_me_ac_01_1_mes_emprunts_avec_materiel_preteur_dates_et_etat(
+    client_bob: TestClient, db: Session, item_velo: Item, alice: User, bob: User
+) -> None:
+    _ajouter(
+        db,
+        _reservation(item_velo, bob, _dans(-9), _dans(-7), "terminee"),
+        _reservation(item_velo, bob, _dans(1), _dans(3), "active"),
+        _reservation(item_velo, bob, _dans(5), _dans(6), "annulee"),
+    )
+
+    emprunts = _lister(client_bob, "emprunteur")
+
+    assert [(e["date_debut"], e["date_fin"], e["statut"]) for e in emprunts] == [
+        (_dans(-9).isoformat(), _dans(-7).isoformat(), "terminee"),
+        (_dans(1).isoformat(), _dans(3).isoformat(), "active"),
+        (_dans(5).isoformat(), _dans(6).isoformat(), "annulee"),
+    ]
+    assert all(
+        e["item"] == {"titre": "Vélo de ville", "owner": {"id": alice.id, "display_name": "Alice"}}
+        for e in emprunts
+    )
+
+
+def test_me_ac_01_2_avis_depose_indique_dans_mes_emprunts(
+    client_bob: TestClient, db: Session, pret_termine: Reservation
+) -> None:
+    assert [e["avis_depose"] for e in _lister(client_bob, "emprunteur")] == [False]
+
+    client_bob.post(f"/reservations/{pret_termine.id}/avis", json={"note": 4})
+    db.expire_all()
+
+    assert [e["avis_depose"] for e in _lister(client_bob, "emprunteur")] == [True]
+
+
+def test_me_ac_01_3_les_emprunts_des_autres_sont_absents(
+    client_alice: TestClient, client_bob: TestClient, db: Session,
+    item_velo: Item, item_de_carol: Item, bob: User, carol: User,
+) -> None:
+    _ajouter(
+        db,
+        _reservation(item_velo, carol, _dans(1), _dans(3), "active"),
+        _reservation(item_de_carol, bob, _dans(1), _dans(3), "active"),
+    )
+
+    assert [e["item"]["titre"] for e in _lister(client_bob, "emprunteur")] == ["Guitare"]
+    assert _lister(client_alice, "emprunteur") == []   # Alice prête, elle n'emprunte pas
+
+
+def test_me_ac_02_1_mes_prets_de_toutes_mes_annonces_sans_email(
+    client_alice: TestClient, db: Session, item_velo: Item, item_tente: Item, bob: User, carol: User
+) -> None:
+    _ajouter(
+        db,
+        _reservation(item_velo, bob, _dans(1), _dans(3), "active"),
+        _reservation(item_tente, carol, _dans(2), _dans(4), "active"),
+    )
+
+    response = client_alice.get("/reservations", params={"role": "preteur"})
+
+    assert [(p["item"]["titre"], p["borrower"]) for p in response.json()] == [
+        ("Vélo de ville", {"display_name": "Bob"}),
+        ("Tente 2 places", {"display_name": "Carol"}),
+    ]
+    assert "@" not in response.text
+
+
+def test_me_ac_02_2_seul_un_pret_actif_en_retard_est_a_cloturer(
+    client_alice: TestClient, db: Session, item_velo: Item, item_tente: Item, bob: User
+) -> None:
+    _ajouter(
+        db,
+        _reservation(item_tente, bob, _dans(-5), _dans(-1), "terminee"),
+        _reservation(item_velo, bob, _dans(-4), _dans(-1), "active"),
+        _reservation(item_velo, bob, _dans(-1), _dans(0), "active"),
+        _reservation(item_velo, bob, _dans(0), _dans(1), "active"),
+    )
+
+    prets = _lister(client_alice, "preteur")
+
+    assert [p["a_cloturer"] for p in prets] == [False, True, False, False]
+
+
+@pytest.mark.parametrize("statut", ["terminee", "annulee"])
+def test_me_ac_02_3_nouvel_etat_relu_dans_mes_prets(
+    client_alice: TestClient, reservation_active: Reservation, statut: str
+) -> None:
+    client_alice.patch(f"/reservations/{reservation_active.id}", json={"statut": statut})
+
+    assert [(p["statut"], p["a_cloturer"]) for p in _lister(client_alice, "preteur")] == [(statut, False)]
+
+
+def test_me_ac_02_4_les_prets_des_autres_sont_absents(
+    client_bob: TestClient, client_carol: TestClient, reservation_active: Reservation,
+    item_de_carol: Item,
+) -> None:
+    assert _lister(client_bob, "preteur") == []   # emprunteur de cette réservation, pas prêteur
+    assert _lister(client_carol, "preteur") == []
+
+
+def test_role_inconnu_renvoie_422(client_bob: TestClient) -> None:
+    assert client_bob.get("/reservations", params={"role": "admin"}).status_code == 422
+
+
+def test_mes_reservations_ne_font_pas_une_requete_par_ligne(
+    client_bob: TestClient, client_alice: TestClient, db: Session, item_velo: Item,
+    item_de_carol: Item, bob: User, carol: User,
+    compter_requetes: Callable[[Callable[[], Any]], int],
+) -> None:
+    dave = User(email="dave@esiee.fr", display_name="Dave", password_hash="x")
+    db.add(dave)
+    db.flush()
+    _ajouter(db, _reservation(item_velo, bob, _dans(1), _dans(2), "active"))
+    appels = (lambda: _lister(client_bob, "emprunteur"), lambda: _lister(client_alice, "preteur"))
+    pour_une = [compter_requetes(appel) for appel in appels]
+    _ajouter(
+        db,
+        _reservation(item_de_carol, bob, _dans(1), _dans(2), "active"),
+        _reservation(item_velo, carol, _dans(3), _dans(4), "active"),
+        _reservation(item_velo, dave, _dans(5), _dans(6), "active"),
+    )
+
+    assert [len(appel()) for appel in appels] == [2, 3]
+    assert [compter_requetes(appel) for appel in appels] == pour_une

@@ -11,6 +11,7 @@
     <nav>
       <a href="/" class="logo">GearShare</a>
       <a href="/items">Objets</a>
+      <a href="/mon-espace">Mon espace</a>
       {% if request.cookies.get("access_token") %}
         <form method="post" action="/deconnexion">
           <button type="submit">Se déconnecter</button>

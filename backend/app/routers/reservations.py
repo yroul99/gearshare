@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from app.api.deps import CurrentUser, get_avis_service, get_reservation_service
 from app.models.avis import Avis
 from app.models.reservation import Reservation
+from app.repositories.reservation import Role
 from app.schemas.avis import AvisCreate, AvisRead
 from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
 from app.services.avis import AvisService
@@ -24,18 +25,20 @@ AvisServiceDep = Annotated[AvisService, Depends(get_avis_service)]
     summary="Lister ses réservations",
     description=(
         "Les réservations dont l'utilisateur connecté est l'emprunteur ou le prêteur. "
-        "Filtrable par `item_id`, paginé par `skip` et `limit` (plafonné à 100)."
+        "Filtrable par `role` (`emprunteur` ou `preteur`) et par `item_id`, "
+        "paginé par `skip` et `limit` (plafonné à 100)."
     ),
 )
 def list_reservations(
     current_user: CurrentUser,
     service: ReservationServiceDep,
+    role: Role | None = None,
     item_id: int | None = Query(default=None, ge=1),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[Reservation]:
     return service.list_reservations(
-        current_user_id=current_user.id, item_id=item_id, skip=skip, limit=limit
+        current_user_id=current_user.id, role=role, item_id=item_id, skip=skip, limit=limit
     )
 
 

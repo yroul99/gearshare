@@ -51,3 +51,15 @@ l'horloge du conteneur recule parfois d'une seconde, et le jeton tout juste émi
 défaut datait de la séance 5. Détail dans [securite.md](../securite.md).
 
 La relecture et les règles cassées volontairement sont dans [la review de la feature](../features/avis/review.md).
+
+## 20 décembre 2026 — Mon espace
+
+**Décisions** : trois choix proposés par l'agent avec sa recommandation. Réponse : « a partout ».
+
+**Ce que le planificateur a trouvé** : la décision « refuser de supprimer une annonce déjà réservée » inverse un
+test écrit deux heures plus tôt pour les avis, et lève une limite que la fiche « avis » acceptait.
+
+**Ce que la relecture a trouvé** : la mention « À clôturer », pensée pour le prêteur, s'affichait aussi chez
+l'emprunteur, juste à côté du bouton « Annuler ». En cliquant dessus, il aurait perdu son droit de noter. Les
+tests étaient verts et la recette aussi : elle vérifiait que le prêteur voyait la mention, pas que
+l'emprunteur ne la voyait pas. Détail dans [la review](../features/mon-espace/review.md).

@@ -53,7 +53,7 @@ def test_la_base_refuse_un_commentaire_de_plus_de_1000_caracteres(
     _assert_refus_de_la_base(db, avis, "avis_commentaire_longueur")
 
 
-def test_supprimer_un_item_supprime_ses_avis(
+def test_supprimer_un_item_note_est_refuse_et_conserve_l_avis(
     client_alice: TestClient, db: Session, pret_termine: Reservation, item_velo: Item
 ) -> None:
     db.add(Avis(reservation_id=pret_termine.id, note=4))
@@ -62,8 +62,8 @@ def test_supprimer_un_item_supprime_ses_avis(
 
     response = client_alice.delete(f"/items/{item_velo.id}")
 
-    assert response.status_code == 204
-    assert db.query(Avis).count() == 0
+    assert response.status_code == 409
+    assert db.query(Avis).count() == 1
 
 
 # --- Les règles métier, testées dans le service, sans HTTP --------------------

@@ -70,7 +70,7 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
-    def get_me(self, token: str) -> dict[str, Any]:
+    def get_me(self, token: str | None) -> dict[str, Any]:
         return self._send("GET", "/auth/me", token=token)
 
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
@@ -82,14 +82,31 @@ class ApiClient:
     def create_item(self, token: str | None, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", token=token, json=data)
 
-    def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
-        return self._send_tout("/reservations", token=token, params={"item_id": item_id})
+    def list_reservations(
+        self, token: str | None, *, item_id: int | None = None, role: str | None = None
+    ) -> list[dict[str, Any]]:
+        params = {"item_id": item_id, "role": role}
+        return self._send_tout(
+            "/reservations", token=token, params={c: v for c, v in params.items() if v is not None}
+        )
 
     def list_creneaux(self, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", f"/items/{item_id}/creneaux")
 
     def list_avis(self, item_id: int) -> list[dict[str, Any]]:
         return self._send_tout(f"/items/{item_id}/avis")
+
+    def list_items_de(self, owner_id: int) -> list[dict[str, Any]]:
+        return self._send_tout("/items", params={"owner_id": owner_id})
+
+    def replace_item(self, token: str | None, item_id: int, data: dict[str, Any]) -> dict[str, Any]:
+        return self._send("PUT", f"/items/{item_id}", token=token, json=data)
+
+    def rendre_indisponible(self, token: str | None, item_id: int) -> dict[str, Any]:
+        return self._send("PATCH", f"/items/{item_id}", token=token, json={"disponible": False})
+
+    def delete_item(self, token: str | None, item_id: int) -> None:
+        self._send("DELETE", f"/items/{item_id}", token=token)
 
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date

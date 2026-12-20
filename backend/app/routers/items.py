@@ -27,7 +27,7 @@ ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_se
     response_model=list[ItemRead],
     summary="Lister le matériel",
     description=(
-        "Renvoie le catalogue, filtré par `q` (titre) et `disponible`, "
+        "Renvoie le catalogue, filtré par `q` (titre), `disponible` et `owner_id`, "
         "puis tronqué par `skip` et `limit`."
     ),
 )
@@ -37,8 +37,11 @@ def list_items(
     limit: int = Query(default=20, ge=1, le=100),
     q: str | None = None,
     disponible: bool | None = None,
+    owner_id: int | None = Query(default=None, ge=1),
 ) -> list[Item]:
-    return service.list_items(skip=skip, limit=limit, q=q, disponible=disponible)
+    return service.list_items(
+        skip=skip, limit=limit, q=q, disponible=disponible, owner_id=owner_id
+    )
 
 
 # ATTENTION : cette route littérale doit rester AVANT "/{item_id}".
@@ -135,8 +138,12 @@ def update_item(
     status_code=204,
     response_class=Response,
     summary="Supprimer un item",
-    description="Supprime l'item. Réponse sans corps.",
-    responses={204: {"description": "Item supprimé"}, **NOT_FOUND},
+    description="Supprime un item qui n'a jamais été réservé. Réponse sans corps.",
+    responses={
+        204: {"description": "Item supprimé"},
+        409: {"description": "Item déjà réservé, même si la réservation est annulée ou terminée"},
+        **NOT_FOUND,
+    },
 )
 def delete_item(current_user: CurrentUser, service: ItemServiceDep, item_id: int = Path(ge=1)) -> None:
     service.delete(item_id, current_user_id=current_user.id)

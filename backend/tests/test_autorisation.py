@@ -4,7 +4,7 @@
 |------------------------------------------|------------------------------------------------|
 | GET /items, GET /items/{id}              | Tout le monde                                  |
 | POST /items                              | Authentifié ; propriétaire = l'auteur du jeton |
-| PUT, PATCH, DELETE /items/{id}           | Le propriétaire de l'item                      |
+| PUT, PATCH, DELETE /items/{id}           | Le propriétaire ; DELETE si jamais réservé     |
 | POST /reservations                       | Authentifié, sauf le propriétaire de l'item    |
 | GET /items/{id}/creneaux                 | Tout le monde (dates seules)                   |
 | GET /reservations                        | Authentifié ; seulement les siennes            |
@@ -22,7 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AccesRefuse
+from app.core.exceptions import AccesRefuse, ConflitItem
 from app.models import Avis, Item, Reservation, User
 from app.repositories.item import ItemRepository
 from app.services.item import ItemService
@@ -106,7 +106,7 @@ def test_proprietaire_peut_modifier_item(
 
 
 @pytest.mark.parametrize(("methode", "payload", "_succes"), ECRITURES_ITEM)
-def test_autre_utilisateur_ne_peut_pas_modifier_item(
+def test_me_ac_03_3_autre_utilisateur_ne_peut_pas_modifier_item(
     client: TestClient, client_bob: TestClient, item_velo: Item,
     methode: str, payload: Any, _succes: int,
 ) -> None:
@@ -150,6 +150,11 @@ def test_anonyme_ne_peut_pas_lire_les_reservations(
 ) -> None:
     _assert_401(client.get("/reservations"))
     _assert_401(client.get(f"/reservations/{reservation_active.id}"))
+
+
+@pytest.mark.parametrize("role", ["emprunteur", "preteur"])
+def test_me_ac_01_4_anonyme_ne_lit_ni_emprunts_ni_prets(client: TestClient, role: str) -> None:
+    _assert_401(client.get("/reservations", params={"role": role}))
 
 
 @pytest.mark.parametrize("qui", ["alice", "bob"])
@@ -300,3 +305,23 @@ def test_le_proprietaire_peut_supprimer_son_item_via_le_service(
     item_service.delete(item_velo.id, current_user_id=alice.id)
 
     assert ItemRepository(item_service.items.db).get(item_velo.id) is None
+
+
+def test_supprimer_l_item_reserve_d_un_autre_leve_acces_refuse(
+    item_service: ItemService, reservation_active: Reservation, carol: User
+) -> None:
+    # Le droit est vérifié avant l'état : Carol n'apprend pas que l'item est réservé.
+    with pytest.raises(AccesRefuse):
+        item_service.delete(reservation_active.item_id, current_user_id=carol.id)
+
+
+def test_reservation_creee_entre_la_verification_et_la_suppression_leve_conflit_item(
+    item_service: ItemService, db: Session, reservation_active: Reservation, alice: User,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ItemRepository, "a_ete_reserve", lambda *args: False)
+
+    with pytest.raises(ConflitItem):
+        item_service.delete(reservation_active.item_id, current_user_id=alice.id)
+
+    assert db.query(Reservation).count() == 1
