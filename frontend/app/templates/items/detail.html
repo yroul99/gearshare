@@ -92,7 +92,7 @@
     </form>
   {% endfor %}
 {% elif not request.cookies.get("access_token") %}
-  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour réserver.</p>
+  <p><a href="/connexion?suivant={{ adresse | urlencode }}">Connectez-vous</a> pour réserver.</p>
 {% endif %}
 
 <h2>Réserver</h2>

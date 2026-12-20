@@ -7,12 +7,11 @@ from fastapi.responses import RedirectResponse, Response
 from app.api_client import ApiError, api_client
 from app.auth import Token
 from app.routers.espace import contexte_prets
-from app.routers.items import contexte_detail
+from app.routers.items import contexte_detail, messages_recherche
 from app.templating import templates
 
 router = APIRouter()
 
-MESSAGE_DATES_INVALIDES = "Les dates saisies ne sont pas valides."
 NOTES = ("1", "2", "3", "4", "5")
 MESSAGE_AVIS_INVALIDE = "Choisissez une note de 1 à 5 et limitez le commentaire à 1000 caractères."
 
@@ -31,7 +30,8 @@ def reserver(
         if exc.status_code not in (409, 422):
             raise  # 401, 404, 503... : le gestionnaire global s'en charge
         # 409 : le backend dit pourquoi (créneau pris, item indisponible, son propre matériel).
-        erreur = exc.detail if exc.status_code == 409 else MESSAGE_DATES_INVALIDES
+        # 422 : les mêmes messages que la recherche, pour les mêmes règles de dates.
+        erreur = exc.detail if exc.status_code == 409 else " ".join(messages_recherche(exc))
         return templates.TemplateResponse(
             request,
             "items/detail.html",

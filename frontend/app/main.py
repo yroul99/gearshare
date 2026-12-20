@@ -24,7 +24,8 @@ def api_error_page(request: Request, exc: ApiError) -> Response:
     if exc.status_code == 401:
         cible = "/connexion"
         if request.method == "GET":
-            cible += "?" + urlencode({"suivant": request.url.path})
+            suivant = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            cible += "?" + urlencode({"suivant": suivant})
         response = RedirectResponse(cible, status_code=303)
         response.delete_cookie(COOKIE_JETON)
         return response

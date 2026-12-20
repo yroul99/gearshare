@@ -203,5 +203,14 @@ def supprimer(request: Request, item_id: int, token: Token) -> Response:
 
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
-def item_detail_page(request: Request, item_id: int, token: Token) -> HTMLResponse:
-    return templates.TemplateResponse(request, "items/detail.html", contexte_detail(token, item_id))
+def item_detail_page(
+    request: Request, item_id: int, token: Token, date_debut: str = "", date_fin: str = ""
+) -> HTMLResponse:
+    """Les dates viennent de la recherche : elles préremplissent le formulaire de réservation."""
+    dates = {"date_debut": date_debut, "date_fin": date_fin}
+    adresse = request.url.path + ("?" + urlencode(dates) if date_debut and date_fin else "")
+    return templates.TemplateResponse(
+        request,
+        "items/detail.html",
+        {**contexte_detail(token, item_id), "saisie": dates, "adresse": adresse},
+    )
