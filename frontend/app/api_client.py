@@ -82,8 +82,13 @@ class ApiClient:
     def create_item(self, token: str | None, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", token=token, json=data)
 
-    def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
-        return self._send_tout("/reservations", token=token, params={"item_id": item_id})
+    def list_reservations(
+        self, token: str | None, *, item_id: int | None = None, role: str | None = None
+    ) -> list[dict[str, Any]]:
+        params = {"item_id": item_id, "role": role}
+        return self._send_tout(
+            "/reservations", token=token, params={c: v for c, v in params.items() if v is not None}
+        )
 
     def list_creneaux(self, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", f"/items/{item_id}/creneaux")

@@ -1,0 +1,5 @@
+{% macro statut(reservation) %}
+{%- set LIBELLES = {"active": "Active", "annulee": "Annulée", "terminee": "Terminée"} -%}
+<span class="statut statut-{{ reservation.statut }}">{{ LIBELLES[reservation.statut] }}</span>
+{%- if reservation.a_cloturer %} <span class="statut statut-retard">À clôturer</span>{% endif -%}
+{% endmacro %}

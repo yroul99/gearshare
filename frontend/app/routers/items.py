@@ -19,7 +19,7 @@ def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
         "est_preteur": bool(token) and api_client.get_me(token)["id"] == item["owner"]["id"],
         "creneaux": api_client.list_creneaux(item_id),
         "avis": api_client.list_avis(item_id),
-        "reservations": api_client.list_reservations(token, item_id) if token else [],
+        "reservations": api_client.list_reservations(token, item_id=item_id) if token else [],
     }
 
 

@@ -1,9 +1,8 @@
 {% extends "base.html" %}
 {% from "items/_note.html" import reputation %}
+{% from "_statuts.html" import statut %}
 
 {% block title %}{{ item.titre }} — GearShare{% endblock %}
-
-{% set STATUTS = {"active": "Active", "annulee": "Annulée", "terminee": "Terminée"} %}
 
 {% block content %}
 <h1>{{ item.titre }}</h1>
@@ -46,7 +45,7 @@
         <tr>
           <td>{{ reservation.date_debut }}</td>
           <td>{{ reservation.date_fin }}</td>
-          <td>{{ STATUTS[reservation.statut] }}</td>
+          <td>{{ statut(reservation) }}</td>
           <td>
             {% if reservation.statut == "active" %}
               <form method="post" action="/reservations/{{ reservation.id }}">
@@ -70,7 +69,7 @@
 
   {% for reservation in reservations if reservation.statut == "terminee" and not est_preteur and not reservation.avis_depose %}
     {% set saisie_ici = saisie_avis if saisie_avis and saisie_avis.reservation_id == reservation.id else {} %}
-    <h3>Votre avis sur le prêt du {{ reservation.date_debut }} au {{ reservation.date_fin }}</h3>
+    <h3 id="avis-{{ reservation.id }}">Votre avis sur le prêt du {{ reservation.date_debut }} au {{ reservation.date_fin }}</h3>
     <form method="post" action="/reservations/{{ reservation.id }}/avis">
       <input type="hidden" name="item_id" value="{{ item.id }}">
       <label for="note-{{ reservation.id }}">Note sur 5</label>

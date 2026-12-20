@@ -1,11 +1,12 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
+from app.routers.espace import contexte_prets
 from app.routers.items import contexte_detail
 from app.templating import templates
 
@@ -51,22 +52,22 @@ def changer_statut(
     token: Token,
     statut: Annotated[str, Form()],
     item_id: Annotated[int, Form()],
+    retour: Annotated[Literal["prets"] | None, Form()] = None,   # jamais une adresse libre
 ) -> Response:
     try:
         api_client.update_reservation(token, reservation_id, statut)
     except ApiError as exc:
         if exc.status_code != 409:
             raise  # 401, 403, 404... : le gestionnaire global s'en charge
-        return templates.TemplateResponse(
-            request,
-            "items/detail.html",
-            {
-                **contexte_detail(token, item_id),
-                "erreur": exc.detail,   # déjà annulée, ou déjà terminée
-            },
-            status_code=409,
+        page, contexte = (
+            ("espace/prets.html", contexte_prets(token)) if retour
+            else ("items/detail.html", contexte_detail(token, item_id))
         )
-    return RedirectResponse(f"/items/{item_id}", status_code=303)
+        # le détail dit pourquoi : déjà annulée, ou déjà terminée
+        return templates.TemplateResponse(
+            request, page, {**contexte, "erreur": exc.detail}, status_code=409
+        )
+    return RedirectResponse("/mon-espace/prets" if retour else f"/items/{item_id}", status_code=303)
 
 
 @router.post("/reservations/{reservation_id}/avis")
