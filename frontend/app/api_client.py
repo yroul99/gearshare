@@ -76,6 +76,9 @@ class ApiClient:
     def list_creneaux(self, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", f"/items/{item_id}/creneaux")
 
+    def list_avis(self, item_id: int) -> list[dict[str, Any]]:
+        return self._send("GET", f"/items/{item_id}/avis", params={"limit": 100})
+
     def create_reservation(
         self, token: str | None, item_id: int, date_debut: date, date_fin: date
     ) -> dict[str, Any]:
