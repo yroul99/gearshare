@@ -133,7 +133,7 @@ AC-03.4  Given un matériel qui n'existe pas
 |---|---|
 | Base de données | Table `avis` : `UNIQUE` sur la réservation, `CHECK` sur la note, clé étrangère. Migration additive |
 | Modèle métier | Clôture (prêteur, réservation active) ; avis (emprunteur, prêt terminé, un seul) : dans les services |
-| API | Clôture : le changement de statut existant n'accepte que l'annulation, à étendre. Création et lecture des avis ; moyenne et nombre ajoutés à la lecture d'un item |
+| API | Clôture : le changement de statut existant n'accepte que l'annulation, à étendre. Création et lecture des avis ; moyenne et nombre ajoutés à la lecture d'un item ; une réservation lue indique si l'avis est déjà déposé |
 | Autorisation | Clôturer : propriétaire du matériel. Noter : emprunteur. Lire : public |
 | Frontend | Annonce : bouton « Clôturer », formulaire d'avis, liste des avis. Catalogue : moyenne et nombre |
 | Prérequis absents de l'existant | **Aucune route ne fait passer une réservation à `terminee`** : le statut existe en base mais reste inatteignable. C'est l'objet de l'US-01 |
