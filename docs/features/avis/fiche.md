@@ -1,6 +1,6 @@
 # Fiche feature — Avis sur les prêts terminés
 
-**Statut** : brouillon
+**Statut** : validée par Yoan le 20 décembre 2026, après le début du code (voir le journal)
 **Auteur** : Yoan Roul, avec Claude Code (skill `fiche-feature`)
 **Date** : 20 décembre 2026
 
