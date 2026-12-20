@@ -10,7 +10,8 @@ début demandé OU début existant ≥ fin demandée », soit :
 existante.date_debut < fin_demandee  ET  existante.date_fin > debut_demandee
 ```
 
-(sur les réservations **actives** du même item), dans `ReservationRepository.find_chevauchements`.
+(sur les réservations **actives** du même item), dans `Reservation.occupe`. La réservation et la recherche par
+dates utilisent cette même condition.
 
 **Décision sur les réservations jointives :** elles ne sont **pas** en conflit. Une réservation qui
 finit le 5 libère le matériel le 5, une autre peut commencer le 5. Les inégalités strictes (`<`,
@@ -20,7 +21,8 @@ finit le 5 libère le matériel le 5, une autre peut commencer le 5. Les inégal
 
 Réservation existante : item 1, **du 2026-09-01 au 2026-09-05**, statut `active`.
 Rejoués avec `curl` sur `POST /reservations` ; chaque réservation acceptée est annulée aussitôt
-pour ne pas fausser le cas suivant.
+pour ne pas fausser le cas suivant. Ces cas sont maintenant automatisés, avec des dates relatives, dans
+`test_rech_trouve_si_et_seulement_si_reservable`.
 
 | Cas | Créneau demandé | Code attendu | Code obtenu |
 |---|---|---|---|

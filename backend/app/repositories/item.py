@@ -1,4 +1,7 @@
-from sqlalchemy import exists, select
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -11,6 +14,34 @@ MESSAGE_DEJA_RESERVE = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class FiltresItems:
+    """Ce qu'on cherche. Un filtre absent (`None`) ne restreint rien ; les dates vont par deux."""
+
+    q: str | None = None
+    disponible: bool | None = None
+    owner_id: int | None = None
+    date_debut: date | None = None
+    date_fin: date | None = None
+
+
+def _conditions(filtres: FiltresItems) -> list[ColumnElement[bool]]:
+    conditions: list[ColumnElement[bool]] = []
+    if filtres.q:
+        conditions.append(Item.titre.ilike(f"%{filtres.q}%"))
+    if filtres.disponible is not None:
+        conditions.append(Item.disponible == filtres.disponible)
+    if filtres.owner_id is not None:
+        conditions.append(Item.owner_id == filtres.owner_id)
+    if filtres.date_debut and filtres.date_fin:
+        # « Libre » veut dire : la réservation serait acceptée (voir ReservationService.creer).
+        conditions += [
+            Item.disponible,
+            ~Item.reservations.any(Reservation.occupe(filtres.date_debut, filtres.date_fin)),
+        ]
+    return conditions
+
+
 class ItemRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -18,23 +49,15 @@ class ItemRepository:
     def get(self, item_id: int) -> Item | None:
         return self.db.get(Item, item_id)
 
-    def list_items(
-        self,
-        *,
-        skip: int = 0,
-        limit: int = 20,
-        q: str | None = None,
-        disponible: bool | None = None,
-        owner_id: int | None = None,
-    ) -> list[Item]:
-        stmt = select(Item).options(selectinload(Item.owner))
-        if q:
-            stmt = stmt.where(Item.titre.ilike(f"%{q}%"))
-        if disponible is not None:
-            stmt = stmt.where(Item.disponible == disponible)
-        if owner_id is not None:
-            stmt = stmt.where(Item.owner_id == owner_id)
-        stmt = stmt.order_by(Item.created_at.desc(), Item.id.desc()).offset(skip).limit(limit)
+    def list_items(self, filtres: FiltresItems, *, skip: int = 0, limit: int = 20) -> list[Item]:
+        stmt = (
+            select(Item)
+            .options(selectinload(Item.owner))
+            .where(*_conditions(filtres))
+            .order_by(Item.created_at.desc(), Item.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         return list(self.db.scalars(stmt))
 
     def add(self, item: Item) -> Item:

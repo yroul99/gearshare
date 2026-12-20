@@ -60,13 +60,8 @@ class ReservationRepository:
         return list(self.db.scalars(stmt))
 
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:
-        # Pas de conflit seulement si l'existante finit avant le début demandé, ou commence après
-        # la fin demandée. Inégalités strictes : deux réservations jointives ne sont pas en conflit.
         stmt = select(Reservation).where(
-            Reservation.item_id == item_id,
-            Reservation.statut == "active",
-            Reservation.date_debut < fin,
-            Reservation.date_fin > debut,
+            Reservation.item_id == item_id, Reservation.occupe(debut, fin)
         )
         return list(self.db.scalars(stmt))
 

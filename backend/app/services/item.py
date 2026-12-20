@@ -2,7 +2,7 @@ from typing import Any
 
 from app.core.exceptions import AccesRefuse, ConflitItem, RessourceIntrouvable
 from app.models.item import Item
-from app.repositories.item import MESSAGE_DEJA_RESERVE, ItemRepository
+from app.repositories.item import MESSAGE_DEJA_RESERVE, FiltresItems, ItemRepository
 
 
 class ItemService:
@@ -15,18 +15,8 @@ class ItemService:
             raise RessourceIntrouvable(f"Item {item_id} introuvable")
         return item
 
-    def list_items(
-        self,
-        *,
-        skip: int = 0,
-        limit: int = 20,
-        q: str | None = None,
-        disponible: bool | None = None,
-        owner_id: int | None = None,
-    ) -> list[Item]:
-        return self.items.list_items(
-            skip=skip, limit=limit, q=q, disponible=disponible, owner_id=owner_id
-        )
+    def list_items(self, filtres: FiltresItems, *, skip: int = 0, limit: int = 20) -> list[Item]:
+        return self.items.list_items(filtres, skip=skip, limit=limit)
 
     def create(self, data: dict[str, Any], *, owner_id: int) -> Item:
         return self.items.add(Item(**data, owner_id=owner_id))

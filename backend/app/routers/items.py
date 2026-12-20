@@ -6,8 +6,9 @@ from app.api.deps import CurrentUser, get_avis_service, get_item_service, get_re
 from app.models.avis import Avis
 from app.models.item import Item
 from app.models.reservation import Reservation
+from app.repositories.item import FiltresItems
 from app.schemas.avis import AvisRead
-from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemRead, ItemRecherche, ItemUpdate
 from app.schemas.reservation import CreneauRead
 from app.services.avis import AvisService
 from app.services.item import ItemService
@@ -27,21 +28,15 @@ ReservationServiceDep = Annotated[ReservationService, Depends(get_reservation_se
     response_model=list[ItemRead],
     summary="Lister le matériel",
     description=(
-        "Renvoie le catalogue, filtré par `q` (titre), `disponible` et `owner_id`, "
-        "puis tronqué par `skip` et `limit`."
+        "Du plus récent au plus ancien. Avec `date_debut` et `date_fin`, seulement le matériel que l'on "
+        "pourrait réserver sur ce créneau."
     ),
 )
 def list_items(
-    service: ItemServiceDep,
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=20, ge=1, le=100),
-    q: str | None = None,
-    disponible: bool | None = None,
-    owner_id: int | None = Query(default=None, ge=1),
+    service: ItemServiceDep, recherche: Annotated[ItemRecherche, Query()]
 ) -> list[Item]:
-    return service.list_items(
-        skip=skip, limit=limit, q=q, disponible=disponible, owner_id=owner_id
-    )
+    filtres = FiltresItems(**recherche.model_dump(exclude={"skip", "limit"}))
+    return service.list_items(filtres, skip=recherche.skip, limit=recherche.limit)
 
 
 # ATTENTION : cette route littérale doit rester AVANT "/{item_id}".
@@ -54,7 +49,7 @@ def list_items(
     description="Recherche insensible à la casse sur le titre. `q` ne peut pas être vide.",
 )
 def search_items(service: ItemServiceDep, q: str = Query(min_length=1)) -> list[Item]:
-    return service.list_items(q=q)
+    return service.list_items(FiltresItems(q=q))
 
 
 @router.get(
