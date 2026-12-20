@@ -49,12 +49,15 @@ services:
     environment:
       API_BASE_URL: http://backend:8000
       COOKIE_SECURE: "false"
+      TZ: Europe/Paris
     depends_on:
       - backend
     ports:
       - "8080:8080"
     volumes:
       - ./frontend/app:/code/app
+      - ./frontend/tests:/code/tests
+      - ./frontend/pytest.ini:/code/pytest.ini
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
 
   # Hors du démarrage normal : docker compose run --rm lint

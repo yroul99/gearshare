@@ -10,6 +10,7 @@ Prêt de matériel entre étudiants. Trois services Docker : `frontend` → `bac
   - `app/repositories/` : requêtes SQLAlchemy, `flush()` mais jamais `commit()`.
   - `app/models/` : tables ; `alembic/versions/` : migrations ; `tests/` : pytest.
 - `frontend/` : FastAPI + Jinja2. Parle au backend uniquement par `app/api_client.py`.
+  - Aucun JavaScript, une seule feuille de style ; dates et prix par les filtres `jour` et `euros`.
 - `docs/features/<nom>/` : fiche et plan de chaque feature ; `docs/templates/` : leurs modèles.
 
 ## Commandes
@@ -17,6 +18,7 @@ Prêt de matériel entre étudiants. Trois services Docker : `frontend` → `bac
 ```bash
 docker compose up --build -d                     # démarrer (migrations comprises)
 docker compose exec backend pytest -q            # tests ; -k test_ac_02 pour une story
+docker compose exec frontend pytest -q           # pages, avec une fausse API
 docker compose run --rm lint                     # ruff
 docker compose exec backend alembic revision --autogenerate -m "..."   # puis relire le fichier
 docker compose exec backend alembic upgrade head
