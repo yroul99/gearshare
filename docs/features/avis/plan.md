@@ -1,7 +1,7 @@
 # Plan d'implémentation — Avis sur les prêts terminés
 
 **Fiche** : [fiche.md](fiche.md)
-**Statut** : brouillon
+**Statut** : validé par Yoan le 20 décembre 2026, après le début du code (voir le journal)
 **Rédigé par** : l'agent `planificateur`, dans un contexte séparé
 
 ## 1. Rappel du périmètre
