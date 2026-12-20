@@ -87,12 +87,17 @@ def create_item(request: Request, token: Token, saisie: FormulaireItem) -> Respo
     return RedirectResponse(f"/items/{item['id']}", status_code=303)
 
 
-@router.get("/items/{item_id}/modifier", response_class=HTMLResponse)
-def edit_item_page(request: Request, item_id: int, token: Token) -> HTMLResponse:
+def mon_item(token: str | None, item_id: int) -> dict[str, Any]:
     moi = api_client.get_me(token)
     item = api_client.get_item(item_id)
     if item["owner"]["id"] != moi["id"]:
         raise ApiError(403, "Vous n'êtes pas le propriétaire de ce matériel")
+    return item
+
+
+@router.get("/items/{item_id}/modifier", response_class=HTMLResponse)
+def edit_item_page(request: Request, item_id: int, token: Token) -> HTMLResponse:
+    item = mon_item(token, item_id)
     return templates.TemplateResponse(request, "items/form.html", {"saisie": item, "item_id": item_id})
 
 
@@ -101,6 +106,7 @@ def edit_item(request: Request, item_id: int, token: Token, saisie: FormulaireIt
     try:
         api_client.replace_item(token, item_id, saisie)
     except ApiError as exc:
+        mon_item(token, item_id)   # l'API valide les champs avant le droit : pas de formulaire à un tiers
         return formulaire_refuse(request, exc, saisie, item_id)
     return RedirectResponse(f"/items/{item_id}?modification=ok", status_code=303)
 

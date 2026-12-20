@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import RessourceIntrouvable
 from app.models import Item, Reservation, User
 from app.repositories.reservation import ReservationRepository
 
@@ -171,6 +172,16 @@ def test_creneau_pris_entre_la_verification_et_l_insertion_renvoie_409(
     assert response.status_code == 409
     assert response.json()["detail"] == "Ce créneau est déjà réservé"
     assert len(client_bob.get("/reservations").json()) == 1
+
+
+def test_annonce_supprimee_entre_la_verification_et_l_insertion_leve_introuvable(
+    db: Session, bob: User
+) -> None:
+    demande = Reservation(item_id=RESERVATION_INEXISTANTE, borrower_id=bob.id, statut="active",
+                          date_debut=date.today(), date_fin=date.today() + timedelta(days=2))
+
+    with pytest.raises(RessourceIntrouvable):
+        ReservationRepository(db).add(demande)
 
 
 # --- GET /items/{item_id}/creneaux ---------------------------------------------

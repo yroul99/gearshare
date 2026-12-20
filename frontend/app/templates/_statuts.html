@@ -1,5 +1,6 @@
-{% macro statut(reservation) %}
+{# « À clôturer » ne s'affiche qu'au prêteur : l'emprunteur ne peut pas clôturer. #}
+{% macro statut(reservation, pour_preteur=false) %}
 {%- set LIBELLES = {"active": "Active", "annulee": "Annulée", "terminee": "Terminée"} -%}
 <span class="statut statut-{{ reservation.statut }}">{{ LIBELLES[reservation.statut] }}</span>
-{%- if reservation.a_cloturer %} <span class="statut statut-retard">À clôturer</span>{% endif -%}
+{%- if reservation.a_cloturer and pour_preteur %} <span class="statut statut-retard">À clôturer</span>{% endif -%}
 {% endmacro %}
