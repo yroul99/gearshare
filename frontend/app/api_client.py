@@ -55,6 +55,9 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
+    def get_me(self, token: str) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
+
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
         return self._send("GET", "/items", params={"limit": limit})
 
@@ -65,7 +68,10 @@ class ApiClient:
         return self._send("POST", "/items", token=token, json=data)
 
     def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
-        return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
+        # limit au maximum : triées par date, les plus anciennes masqueraient celles à clôturer.
+        return self._send(
+            "GET", "/reservations", token=token, params={"item_id": item_id, "limit": 100}
+        )
 
     def list_creneaux(self, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", f"/items/{item_id}/creneaux")
@@ -83,6 +89,16 @@ class ApiClient:
     def update_reservation(self, token: str | None, reservation_id: int, statut: str) -> dict[str, Any]:
         return self._send(
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": statut}
+        )
+
+    def create_avis(
+        self, token: str | None, reservation_id: int, note: int, commentaire: str | None
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
         )
 
 
