@@ -68,6 +68,7 @@ Ces vérifications sont rejouées par la [CI](.github/workflows/ci.yml) sur chaq
 | [docs/features/mon-espace/](docs/features/mon-espace/) | Mes emprunts, mes prêts, mes annonces : fiche, plan, review |
 | [docs/features/recherche/](docs/features/recherche/) | Recherche par dates, mot et tarif : fiche, plan, review |
 | [docs/features/refonte-front/](docs/features/refonte-front/) | Nouvelle interface, calendrier, données de démonstration : fiche, plan, review |
+| [docs/retour-experience.md](docs/retour-experience.md) | Ce que j'ai décidé, où l'agent s'est trompé, ce que je ferais autrement |
 | [docs/securite.md](docs/securite.md) | Qui a le droit de quoi, décisions sur le JWT et les mots de passe |
 | [docs/choix-migrations.md](docs/choix-migrations.md) | Pourquoi un service `migrate` dans Compose |
 | [docs/cas-tests-chevauchement.md](docs/cas-tests-chevauchement.md) | Les cas de chevauchement de créneaux |

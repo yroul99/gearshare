@@ -15,14 +15,17 @@
 
 {# Un prêt fini ne s'annule plus, un prêt pas encore commencé ne se clôture pas. #}
 {% macro actions(reservation, est_preteur, retour="") %}
+{%- set commence = reservation.date_debut <= aujourdhui() -%}
+{%- set jours_restants = reservation.date_fin > aujourdhui() -%}
 {%- set annulable = not reservation.a_cloturer -%}
-{%- set cloturable = est_preteur and reservation.date_debut <= aujourdhui() -%}
+{%- set cloturable = est_preteur and commence -%}
 {%- if reservation.statut == "active" and (annulable or cloturable) %}
 <div class="actions">
   {% if annulable %}{{ confirmer(reservation, "annulee", "Annuler", "l'annulation",
-    "Ces dates redeviendront libres.", retour, "secondaire") }}{% endif %}
+    "Ces dates redeviendront libres" ~ (" et aucun avis ne pourra être donné." if commence else "."), retour, "secondaire") }}{% endif %}
   {% if cloturable %}{{ confirmer(reservation, "terminee", "Clôturer", "la clôture",
-    "Le matériel vous a été rendu ? " ~ reservation.borrower.display_name ~ " pourra laisser un avis.",
+    "Le matériel vous a été rendu ? " ~ ("Les jours restants redeviendront libres. " if jours_restants else "")
+      ~ reservation.borrower.display_name ~ " pourra laisser un avis.",
     retour, "" if reservation.a_cloturer else "secondaire") }}{% endif %}
 </div>
 {% endif -%}

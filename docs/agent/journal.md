@@ -91,3 +91,20 @@ sans espace, accepté par l'API, tout le catalogue débordait pour tous les visi
 
 **Ce que l'agent a ajouté sans qu'on le demande** : les données de démonstration et les tests du frontend, qui
 n'en avait aucun.
+
+### La critique, après les tests verts
+
+**Prompt**
+
+> /impeccable critique le catalogue et la page d'annonce
+
+Résultat : 23 sur 40, avec cinq problèmes importants qu'aucun test ne voyait. L'agent a posé quatre questions ;
+j'ai choisi de tout corriger, de ne pas faire payer le jour de retour, et d'exiger une confirmation avant
+d'annuler ou de clôturer.
+
+**L'erreur de l'agent la plus instructive** : en corrigeant ces problèmes, il a supprimé la légende « sur les
+trois prochains mois », ajoutée deux heures plus tôt à la demande de la première relecture. La seconde relecture
+l'a retrouvé en relisant l'ancienne review. Aucun test ne protégeait cette phrase.
+
+**Ce que j'ai vu moi-même** : des annonces « WWWW » et « XXXX » dans le catalogue. C'étaient les données d'essai
+de l'agent relecteur, restées dans ma base. Il a maintenant interdiction d'en créer.

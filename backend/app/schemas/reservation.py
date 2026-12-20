@@ -1,16 +1,17 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.schemas.creneau import verifier_creneau
+from app.schemas.identifiant import Identifiant
 from app.schemas.user import OwnerRead
 
 
 class ReservationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    item_id: int = Field(ge=1)
+    item_id: Identifiant
     date_debut: date
     date_fin: date
 

@@ -63,7 +63,7 @@ def changer_statut(
             ("espace/prets.html", contexte_prets(token)) if retour
             else ("items/detail.html", contexte_detail(token, item_id))
         )
-        # le détail dit pourquoi : déjà annulée, ou déjà terminée
+        # le détail dit pourquoi : déjà annulée ou terminée, pas encore commencée, déjà finie
         return templates.TemplateResponse(
             request, page, {**contexte, "erreur": exc.detail}, status_code=409
         )

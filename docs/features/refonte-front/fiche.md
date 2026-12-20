@@ -43,7 +43,7 @@ AC-01.4  Given des dates choisies et un jour déjà pris
          When  je regarde le calendrier
          Then  aujourd'hui, mes dates et les jours pris se distinguent, et pas seulement par la couleur
 
-AC-01.5  Given un matériel à 8,50 € par jour et des dates du 24 au 28
+AC-01.5  Given un emprunteur connecté, un matériel à 8,50 € par jour et des dates du 24 au 28
          When  je demande le total
          Then  je lis « 4 jours, 34 € » avant de réserver : le jour de retour n'est pas payé
 
@@ -94,7 +94,7 @@ AC-04.2  Given une base déjà remplie par cette commande
 
 ## 5. Hors périmètre
 
-- Photos, catégories, thème sombre, JavaScript, changement de l'API.
+- Photos, catégories, thème sombre, JavaScript. Seul changement de l'API : les deux règles de 6.1.
 
 ## 6. Évaluation technique
 
@@ -103,7 +103,7 @@ AC-04.2  Given une base déjà remplie par cette commande
 | Couche | Impact |
 |---|---|
 | Base de données, autorisation | Aucun changement |
-| API | Clôturer un prêt pas encore commencé est refusé (fiche « avis », AC-01.6) |
+| API | Clôturer un prêt pas encore commencé, ou annuler un prêt fini, est refusé (fiche « avis », AC-01.6 et AC-01.7) |
 | Backend | Une commande à part, `python -m app.demo` |
 | Frontend | Feuille de style et gabarits réécrits ; formats de date et de prix ; calendrier calculé côté serveur |
 | Prérequis absents de l'existant | Le frontend n'a aucun test automatique |
@@ -117,7 +117,7 @@ AC-04.2  Given une base déjà remplie par cette commande
 
 ### 6.3. Taille estimée
 
-M : aucun changement d'API, mais toutes les pages.
+M : deux règles d'API, mais toutes les pages.
 
 ## 7. Options et compromis
 
@@ -134,7 +134,7 @@ Choix de Yoan, après la critique des pages (section 6 du plan) :
 | Question | Choix et raison |
 |---|---|
 | 4. Le jour de retour est-il payé ? | Non : il est déjà libre pour quelqu'un d'autre |
-| 5. Clôturer ou annuler par erreur ? | Confirmer chaque fois, et refuser la clôture avant le début du prêt |
+| 5. Clôturer ou annuler par erreur ? | Confirmer chaque fois ; refuser la clôture avant le début du prêt et l'annulation après la fin |
 
 ## 8. MVP et itérations suivantes
 

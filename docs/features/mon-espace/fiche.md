@@ -62,7 +62,7 @@ AC-02.2  Given un prêt actif dont la date de fin est passée
          When  j'ouvre mes prêts
          Then  il est signalé comme à clôturer
 
-AC-02.3  Given un prêt actif
+AC-02.3  Given un prêt actif et en cours
          When  je le clôture ou l'annule depuis mon espace
          Then  je reste dans mon espace et son nouvel état est affiché
 

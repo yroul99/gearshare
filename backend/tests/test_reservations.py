@@ -294,27 +294,61 @@ ANNULER = {"statut": "annulee"}
 
 
 def test_annuler_reservation_passe_le_statut_a_annulee(
-    client_bob: TestClient, reservation_active: Reservation
+    client_bob: TestClient, reservation_a_venir: Reservation
 ) -> None:
-    response = client_bob.patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+    response = client_bob.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER)
 
     assert response.status_code == 200
     assert response.json()["statut"] == "annulee"
-    assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "annulee"
+    assert client_bob.get(f"/reservations/{reservation_a_venir.id}").json()["statut"] == "annulee"
 
 
 def test_annuler_une_reservation_deja_annulee_renvoie_409(
-    client_bob: TestClient, reservation_active: Reservation
+    client_bob: TestClient, reservation_a_venir: Reservation
 ) -> None:
     # Given : la réservation a déjà été annulée.
-    client_bob.patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+    client_bob.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER)
 
     # When : on demande une seconde annulation.
-    response = client_bob.patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+    response = client_bob.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER)
 
     # Then : l'API refuse avec un conflit, et la réservation reste annulée.
     assert response.status_code == 409
-    assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "annulee"
+    assert client_bob.get(f"/reservations/{reservation_a_venir.id}").json()["statut"] == "annulee"
+
+
+@pytest.mark.parametrize("qui", ["client_alice", "client_bob"])
+def test_ac_01_7_annuler_un_pret_fini_est_refuse(
+    qui: str, request: pytest.FixtureRequest, reservation_active: Reservation
+) -> None:
+    client = request.getfixturevalue(qui)
+    url = f"/reservations/{reservation_active.id}"
+
+    response = client.patch(url, json=ANNULER)
+
+    assert response.status_code == 409
+    assert "Ce prêt est fini" in response.json()["detail"]
+    assert client.get(url).json()["statut"] == "active"
+
+
+def test_ac_01_7_annuler_le_jour_du_retour_est_accepte(
+    client_bob: TestClient, db: Session, reservation_a_venir: Reservation
+) -> None:
+    reservation_a_venir.date_debut, reservation_a_venir.date_fin = dans(-2), dans(0)
+    db.flush()
+
+    assert client_bob.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER).status_code == 200
+
+
+def test_identifiant_trop_grand_pour_la_base_renvoie_422(client_bob: TestClient) -> None:
+    geant = 2**63
+    demande = {"item_id": geant, "date_debut": str(dans(1)), "date_fin": str(dans(2))}
+
+    assert client_bob.get(f"/items/{geant}").status_code == 422
+    assert client_bob.get(f"/reservations/{geant}").status_code == 422
+    assert client_bob.get("/reservations", params={"item_id": geant}).status_code == 422
+    assert client_bob.post("/reservations", json=demande).status_code == 422
+    assert client_bob.get(f"/items/{geant - 1}").status_code == 404
 
 
 def test_annuler_reservation_inexistante_renvoie_404(client_bob: TestClient) -> None:
@@ -511,8 +545,11 @@ def test_me_ac_02_2_seul_un_pret_actif_en_retard_est_a_cloturer(
 
 @pytest.mark.parametrize("statut", ["terminee", "annulee"])
 def test_me_ac_02_3_nouvel_etat_relu_dans_mes_prets(
-    client_alice: TestClient, reservation_active: Reservation, statut: str
+    client_alice: TestClient, db: Session, reservation_active: Reservation, statut: str
 ) -> None:
+    reservation_active.date_fin = dans(2)   # en cours : on peut encore l'annuler, et déjà le clôturer
+    db.flush()
+
     client_alice.patch(f"/reservations/{reservation_active.id}", json={"statut": statut})
 
     assert [(p["statut"], p["a_cloturer"]) for p in _lister(client_alice, "preteur")] == [(statut, False)]

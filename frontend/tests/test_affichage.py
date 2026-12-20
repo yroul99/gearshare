@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from app.affichage import duree_et_total, euros, jour
-from app.calendrier import Creneau, est_libre, occupes, prochains_mois
+from app.calendrier import Creneau, est_libre, marques, occupes, prochains_mois
 
 
 def _etats(
@@ -46,6 +46,23 @@ def test_front_ac_01_4_calendrier_montre_aujourd_hui_et_les_dates_choisies() -> 
         "pris", "pris", "choisi", "choisi", "choisi", "libre",
     ]
     assert [case.numero for case in cases if case.aujourd_hui] == [5]
+
+
+def test_calendrier_commence_aux_dates_choisies_si_elles_sont_loin() -> None:
+    aujourd_hui = date(2027, 1, 5)
+
+    proche = prochains_mois([], aujourd_hui, (date(2027, 3, 1), date(2027, 3, 2)))
+    loin = prochains_mois([], aujourd_hui, (date(2027, 4, 1), date(2027, 4, 2)))
+
+    assert proche[0].titre == "janvier 2027"
+    assert loin[0].titre == "avril 2027"
+    assert marques(loin) == {"libre", "choisi"}
+
+
+def test_calendrier_supporte_la_derniere_annee_possible() -> None:
+    choisi = (date(9999, 12, 1), date(9999, 12, 31))
+
+    assert len(prochains_mois([], date(2027, 1, 5), choisi)) == 3
 
 
 @pytest.mark.parametrize(

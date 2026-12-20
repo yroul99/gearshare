@@ -183,27 +183,27 @@ def test_un_tiers_ne_voit_pas_la_reservation(
 ANNULER = {"statut": "annulee"}
 
 
-def test_anonyme_ne_peut_pas_annuler(client: TestClient, reservation_active: Reservation) -> None:
-    _assert_401(client.patch(f"/reservations/{reservation_active.id}", json=ANNULER))
+def test_anonyme_ne_peut_pas_annuler(client: TestClient, reservation_a_venir: Reservation) -> None:
+    _assert_401(client.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER))
 
 
 @pytest.mark.parametrize("qui", ["bob", "alice"], ids=["emprunteur", "proprietaire-item"])
 def test_emprunteur_ou_proprietaire_peut_annuler(
-    clients: dict[str, TestClient], reservation_active: Reservation, qui: str
+    clients: dict[str, TestClient], reservation_a_venir: Reservation, qui: str
 ) -> None:
-    response = clients[qui].patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+    response = clients[qui].patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER)
 
     assert response.status_code == 200
     assert response.json()["statut"] == "annulee"
 
 
 def test_autre_utilisateur_ne_peut_pas_annuler(
-    client_carol: TestClient, client_bob: TestClient, reservation_active: Reservation
+    client_carol: TestClient, client_bob: TestClient, reservation_a_venir: Reservation
 ) -> None:
-    response = client_carol.patch(f"/reservations/{reservation_active.id}", json=ANNULER)
+    response = client_carol.patch(f"/reservations/{reservation_a_venir.id}", json=ANNULER)
 
     assert response.status_code == 403
-    assert client_bob.get(f"/reservations/{reservation_active.id}").json()["statut"] == "active"
+    assert client_bob.get(f"/reservations/{reservation_a_venir.id}").json()["statut"] == "active"
 
 
 CLOTURER = {"statut": "terminee"}

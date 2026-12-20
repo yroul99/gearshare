@@ -53,5 +53,9 @@ problèmes importants. Yoan a choisi de tout corriger.
 | Annuler et clôturer partaient au premier clic | Confirmation et message, dans un gabarit commun ; refus de l'API avant le début | `_actions.html`, `backend/app/services/reservation.py` |
 | Sur téléphone, la recherche occupait tout l'écran | Champs resserrés, annonces plus compactes | `items/list.html`, `style.css` |
 
+Autres fichiers touchés : `base.html` (onglet actif sur une annonce), `espace/annonces.html` (couleur de
+« Indisponible »), `espace/prets.html` (gabarit commun), `templating.py` (le nouveau filtre),
+`backend/app/schemas/identifiant.py` et les routeurs (borne haute des identifiants), les tests des deux côtés.
+
 La confirmation de réservation lit l'identifiant dans l'adresse et le cherche parmi les réservations de
 l'utilisateur : une adresse tapée à la main n'affiche rien.

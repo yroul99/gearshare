@@ -12,7 +12,7 @@
 
 <div class="pile">
 {{ erreurs([erreur] if erreur else []) }}
-{% if request.query_params.get("annulation") == "ok" %}{{ succes("Le prêt est annulé, ses dates sont de nouveau libres.") }}{% endif %}
+{% if request.query_params.get("annulation") == "ok" %}{{ succes("Le prêt est annulé.") }}{% endif %}
 {% if request.query_params.get("cloture") == "ok" %}{{ succes("Le prêt est clôturé. L'emprunteur peut maintenant laisser un avis.") }}{% endif %}
 
 {% if prets %}

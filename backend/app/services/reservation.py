@@ -79,5 +79,7 @@ class ReservationService:
         reservation = self.consulter(reservation_id, current_user_id=current_user_id)
         if reservation.statut != "active":
             raise ConflitReservation("Seule une réservation active peut être annulée")
+        if reservation.a_cloturer:   # sinon, l'annulation priverait l'emprunteur de son avis
+            raise ConflitReservation("Ce prêt est fini : il peut seulement être clôturé par le prêteur")
         reservation.statut = "annulee"
         return self.reservations.add(reservation)

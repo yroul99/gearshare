@@ -14,9 +14,9 @@
     {% for cle, message in [
       ("modification", "L'annonce est à jour."),
       ("avis", "Merci, votre avis est publié."),
-      ("annulation", "La réservation est annulée, ses dates sont de nouveau libres."),
+      ("annulation", "La réservation est annulée."),
       ("cloture", "Le prêt est clôturé. L'emprunteur peut maintenant laisser un avis."),
-    ] if request.query_params.get(cle) == "ok" %}{{ succes(message) }}{% endfor %}
+    ] if request.cookies.get("access_token") and request.query_params.get(cle) == "ok" %}{{ succes(message) }}{% endfor %}
     {% if confirmee %}
       <div class="alerte alerte-succes" role="status">
         <p><strong>Votre réservation est enregistrée.</strong></p>
@@ -110,10 +110,10 @@
             {% endfor %}
           </div>
           <p class="legende discret">
-            <span><i class="pris"></i> Réservé</span>
-            {% if creneau %}<span><i class="choisi"></i> Vos dates</span>{% endif %}
-            <span><i class="aujourdhui"></i> Aujourd'hui</span>
-            <span>Le jour de retour est libre.</span>
+            {% if "pris" in legende %}<span><i class="pris"></i> Réservé</span>{% endif %}
+            {% if "choisi" in legende %}<span><i class="choisi"></i> Vos dates</span>{% endif %}
+            {% if "aujourdhui" in legende %}<span><i class="aujourdhui"></i> Aujourd'hui</span>{% endif %}
+            <span>Sur ces trois mois seulement. Le jour de retour est libre.</span>
           </p>
         </div>
       {% else %}

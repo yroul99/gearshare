@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
-from app.calendrier import Creneau, est_libre, occupes, prochains_mois
+from app.calendrier import Creneau, est_libre, marques, occupes, prochains_mois
 from app.routers.espace import contexte_annonces
 from app.templating import templates
 
@@ -48,6 +48,7 @@ def contexte_detail(
     if est_preteur or not item["disponible"]:
         creneau, refus = None, None   # rien à réserver ici : ni total, ni message sur les dates
     creneau_pris = creneau is not None and not est_libre(pris, creneau)
+    calendrier = prochains_mois(pris, date.today(), creneau)
     return {
         "item": item,
         "saisie": saisie,
@@ -57,7 +58,8 @@ def contexte_detail(
         "erreur_reservation": "Ce créneau est déjà réservé" if creneau_pris else refus,
         "est_preteur": est_preteur,
         "creneaux": creneaux,
-        "calendrier": prochains_mois(pris, date.today(), creneau),
+        "calendrier": calendrier,
+        "legende": marques(calendrier),
         "avis": api_client.list_avis(item_id),
         "reservations": api_client.list_reservations(token, item_id=item_id) if token else [],
     }
@@ -250,11 +252,13 @@ def item_detail_page(
     reservation: str = "",
 ) -> HTMLResponse:
     """Les dates viennent de la recherche ou de « Voir le total » : elles préremplissent le formulaire.
-    `reservation` est celle qui vient d'être faite : on la confirme si elle est bien à l'utilisateur."""
+    `reservation` est celle qui vient d'être faite : on la confirme si elle est bien à l'utilisateur, et
+    tant que le prêt n'a pas commencé."""
     contexte = contexte_detail(token, item_id, date_debut, date_fin)
     if not contexte["est_preteur"]:
-        contexte["confirmee"] = next(
-            (r for r in contexte["reservations"] if str(r["id"]) == reservation and r["statut"] == "active"),
-            None,
-        )
+        a_venir = [
+            r for r in contexte["reservations"]
+            if r["statut"] == "active" and r["date_debut"] >= date.today().isoformat()
+        ]
+        contexte["confirmee"] = next((r for r in a_venir if str(r["id"]) == reservation), None)
     return templates.TemplateResponse(request, "items/detail.html", contexte)

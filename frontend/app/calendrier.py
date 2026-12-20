@@ -33,6 +33,13 @@ def est_libre(pris: list[Creneau], voulu: Creneau) -> bool:
 
 
 def prochains_mois(pris: list[Creneau], aujourd_hui: date, choisi: Creneau | None = None) -> list[Mois]:
+    """Trois mois à partir d'aujourd'hui, ou à partir des dates choisies si elles sont plus loin."""
+    depart = aujourd_hui
+    if choisi and choisi[0].year < date.max.year:   # `date` s'arrête en décembre 9999
+        mois_d_ecart = (choisi[0].year - depart.year) * 12 + choisi[0].month - depart.month
+        if mois_d_ecart >= NOMBRE_DE_MOIS:
+            depart = choisi[0]
+
     def etat(jour: date) -> str:
         if jour < aujourd_hui:
             return "passe"
@@ -42,8 +49,8 @@ def prochains_mois(pris: list[Creneau], aujourd_hui: date, choisi: Creneau | Non
 
     mois = []
     for decalage in range(NOMBRE_DE_MOIS):
-        annees, index = divmod(aujourd_hui.month - 1 + decalage, 12)
-        annee = aujourd_hui.year + annees
+        annees, index = divmod(depart.month - 1 + decalage, 12)
+        annee = depart.year + annees
         semaines = [
             [
                 Jour(jour.day, etat(jour), jour == aujourd_hui) if jour.month == index + 1 else None
@@ -53,3 +60,9 @@ def prochains_mois(pris: list[Creneau], aujourd_hui: date, choisi: Creneau | Non
         ]
         mois.append(Mois(f"{MOIS[index]} {annee}", semaines))
     return mois
+
+
+def marques(mois: list[Mois]) -> set[str]:
+    """Ce qui est vraiment visible, pour ne mettre que cela dans la légende."""
+    jours = [jour for un_mois in mois for semaine in un_mois.semaines for jour in semaine if jour]
+    return {jour.etat for jour in jours} | {"aujourdhui" for jour in jours if jour.aujourd_hui}

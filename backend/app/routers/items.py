@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import CurrentUser, get_avis_service, get_item_service, get_reservation_service
 from app.models.avis import Avis
@@ -8,6 +8,7 @@ from app.models.item import Item
 from app.models.reservation import Reservation
 from app.repositories.item import FiltresItems
 from app.schemas.avis import AvisRead
+from app.schemas.identifiant import Identifiant
 from app.schemas.item import ItemCreate, ItemRead, ItemRecherche, ItemUpdate
 from app.schemas.reservation import CreneauRead
 from app.schemas.texte import Texte
@@ -66,7 +67,7 @@ def search_items(
     summary="Consulter un item",
     responses=NOT_FOUND,
 )
-def get_item(service: ItemServiceDep, item_id: int = Path(ge=1)) -> Item:
+def get_item(service: ItemServiceDep, item_id: Identifiant) -> Item:
     return service.get(item_id)
 
 
@@ -77,7 +78,7 @@ def get_item(service: ItemServiceDep, item_id: int = Path(ge=1)) -> Item:
     description="Public : uniquement les dates en cours ou à venir, jamais l'emprunteur.",
     responses=NOT_FOUND,
 )
-def list_creneaux(service: ReservationServiceDep, item_id: int = Path(ge=1)) -> list[Reservation]:
+def list_creneaux(service: ReservationServiceDep, item_id: Identifiant) -> list[Reservation]:
     return service.creneaux_occupes(item_id)
 
 
@@ -90,7 +91,7 @@ def list_creneaux(service: ReservationServiceDep, item_id: int = Path(ge=1)) -> 
 )
 def list_avis(
     service: AvisServiceDep,
-    item_id: int = Path(ge=1),
+    item_id: Identifiant,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
 ) -> list[Avis]:
@@ -116,7 +117,7 @@ def create_item(payload: ItemCreate, current_user: CurrentUser, service: ItemSer
     responses=NOT_FOUND,
 )
 def replace_item(
-    payload: ItemCreate, current_user: CurrentUser, service: ItemServiceDep, item_id: int = Path(ge=1)
+    payload: ItemCreate, current_user: CurrentUser, service: ItemServiceDep, item_id: Identifiant
 ) -> Item:
     return service.update(item_id, payload.model_dump(), current_user_id=current_user.id)
 
@@ -129,7 +130,7 @@ def replace_item(
     responses=NOT_FOUND,
 )
 def update_item(
-    payload: ItemUpdate, current_user: CurrentUser, service: ItemServiceDep, item_id: int = Path(ge=1)
+    payload: ItemUpdate, current_user: CurrentUser, service: ItemServiceDep, item_id: Identifiant
 ) -> Item:
     return service.update(
         item_id, payload.model_dump(exclude_unset=True), current_user_id=current_user.id
@@ -148,5 +149,5 @@ def update_item(
         **NOT_FOUND,
     },
 )
-def delete_item(current_user: CurrentUser, service: ItemServiceDep, item_id: int = Path(ge=1)) -> None:
+def delete_item(current_user: CurrentUser, service: ItemServiceDep, item_id: Identifiant) -> None:
     service.delete(item_id, current_user_id=current_user.id)

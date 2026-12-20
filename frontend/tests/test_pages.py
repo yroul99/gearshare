@@ -109,8 +109,24 @@ def test_visiteur_invite_a_se_connecter_sans_perdre_ses_dates(visiteur: TestClie
 
 
 def test_front_ac_01_5_total_connu_avant_de_reserver(bob: TestClient) -> None:
-    assert "4 jours, 34\u00a0€" in bob.get(f"/items/7?{DATES}").text
+    page = bob.get(f"/items/7?{DATES}").text
+
+    assert "4 jours, 34\u00a0€" in page
+    # Sans formmethod="get", « Voir le total » réserverait.
+    bouton = page[:page.index(">Voir le total</button>")].rpartition("<button")[2]
+    assert 'formmethod="get"' in bouton
     assert "jours," not in bob.get("/items/7").text
+
+
+def test_dates_choisies_visibles_dans_le_calendrier_meme_lointaines(bob: TestClient, api: FausseApi) -> None:
+    api.prevoir("GET", "/items/7/creneaux", [{"date_debut": "2099-02-01", "date_fin": "2099-02-03"}])
+
+    page = bob.get(f"/items/7?{DATES}").text
+
+    assert "Janvier 2099" in page
+    assert page.count('<td class="choisi">') == 4
+    assert "Vos dates" in page
+    assert "Vos dates" not in bob.get("/items/7").text
 
 
 @pytest.mark.parametrize(
@@ -134,8 +150,8 @@ def test_dates_impossibles_signalees_avant_l_envoi(
 
 
 def test_refus_de_l_api_affiche_pres_du_formulaire_avec_la_saisie(bob: TestClient, api: FausseApi) -> None:
-    api.prevoir("POST", "/reservations", {"detail": "Ce créneau est déjà réservé"}, code=409)
-    api.prevoir("GET", "/items/7/creneaux", [{"date_debut": "2099-01-13", "date_fin": "2099-01-20"}])
+    """Un refus que seule l'API connaît : la page ne peut pas l'avoir deviné."""
+    api.prevoir("POST", "/reservations", {"detail": "Refusé par l'API"}, code=409)
 
     reponse = bob.post(
         "/items/7/reservations", data={"date_debut": "2099-01-10", "date_fin": "2099-01-14"}
@@ -143,7 +159,7 @@ def test_refus_de_l_api_affiche_pres_du_formulaire_avec_la_saisie(bob: TestClien
 
     assert reponse.status_code == 409
     carte = reponse.text[reponse.text.index('id="reserver"'):reponse.text.index('class="suite"')]
-    assert "Ce créneau est déjà réservé." in carte
+    assert "Refusé par l&#39;API." in carte
     assert 'value="2099-01-10"' in carte
 
 
@@ -162,6 +178,7 @@ def test_front_ac_01_6_objet_indisponible_ni_formulaire_ni_calendrier(
     assert FORMULAIRE not in page
     assert "Se connecter pour réserver" not in page
     assert "Jours déjà réservés" not in page
+    assert "jours," not in page
 
 
 def test_reservation_confirmee_avec_ses_dates_et_son_total(bob: TestClient, api: FausseApi) -> None:
@@ -175,6 +192,26 @@ def test_reservation_confirmee_avec_ses_dates_et_son_total(bob: TestClient, api:
 
     assert "Votre réservation est enregistrée." in page
     assert "4 jours, 34\u00a0€" in page
+
+
+def test_confirmation_oubliee_une_fois_le_pret_commence(bob: TestClient, api: FausseApi) -> None:
+    api.prevoir("GET", "/reservations", [_reservation(date_debut="2020-01-10")])
+
+    assert "est enregistrée" not in bob.get("/items/7?reservation=3").text
+
+
+def test_un_visiteur_ne_voit_jamais_de_message_de_succes(visiteur: TestClient) -> None:
+    assert "alerte-succes" not in visiteur.get("/items/7?annulation=ok&cloture=ok&avis=ok").text
+
+
+def test_identifiant_refuse_par_l_api_affiche_une_page(visiteur: TestClient, api: FausseApi) -> None:
+    erreur = {"loc": ["path", "item_id"], "msg": "x", "type": "x"}
+    api.prevoir("GET", "/items/0", {"detail": [erreur]}, code=422)
+
+    reponse = visiteur.get("/items/0")
+
+    assert reponse.status_code == 422
+    assert "adresse n&#39;est pas valide" in reponse.text
 
 
 @pytest.mark.parametrize("valeur", ["ok", "99", ""])
@@ -279,6 +316,25 @@ def test_front_ac_03_3_actions_du_preteur_selon_l_etat_du_pret(
     assert ("Confirmer l&#39;annulation" in page) is annuler
     assert ("Confirmer la clôture" in page) is cloturer
     assert "Bob" in page
+
+
+def test_front_ac_03_2_les_consequences_sont_dites_avant_de_confirmer(
+    alice: TestClient, api: FausseApi
+) -> None:
+    api.prevoir("GET", "/reservations", [_reservation()])
+    page = alice.get("/mon-espace/prets").text
+    assert "Ces dates redeviendront libres. C'est définitif." in page
+    assert "<details open" not in page
+
+    api.prevoir("GET", "/reservations", [_reservation(date_debut="2020-01-10")])
+    page = alice.get("/mon-espace/prets").text
+    assert "aucun avis ne pourra être donné" in page
+    assert "Les jours restants redeviendront libres. Bob pourra laisser un avis." in page
+
+    api.prevoir("GET", "/reservations", [
+        _reservation(date_debut="2020-01-10", date_fin="2020-01-14", a_cloturer=True)
+    ])
+    assert "Les jours restants" not in alice.get("/mon-espace/prets").text
 
 
 def test_l_emprunteur_annule_mais_ne_cloture_jamais(bob: TestClient, api: FausseApi) -> None:
