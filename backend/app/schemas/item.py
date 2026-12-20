@@ -32,3 +32,5 @@ class ItemRead(BaseModel):
     tarif_jour: Decimal
     disponible: bool
     owner: OwnerRead
+    note_moyenne: float | None   # None tant qu'il n'y a pas d'avis
+    nombre_avis: int

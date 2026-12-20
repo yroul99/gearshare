@@ -10,13 +10,15 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    select,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.models.base import Base
+from app.models.item import Item
+from app.models.reservation import Reservation
 
 if TYPE_CHECKING:
-    from app.models.reservation import Reservation
     from app.models.user import User
 
 UN_SEUL_AVIS = "avis_reservation_unique"
@@ -44,8 +46,24 @@ class Avis(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    reservation: Mapped["Reservation"] = relationship(back_populates="avis")
+    reservation: Mapped[Reservation] = relationship(back_populates="avis")
 
     @property
     def auteur(self) -> "User":
         return self.reservation.borrower
+
+
+# Déclarées ici et non dans `Item`, qui ne peut pas importer `Avis` sans import circulaire. Ce sont des
+# sous-requêtes dans le SELECT de l'item : le catalogue entier ne coûte qu'une requête.
+_avis_de_l_item = (
+    select(Avis)
+    .join(Reservation, Avis.reservation_id == Reservation.id)
+    .where(Reservation.item_id == Item.id)
+    .correlate(Item)
+)
+Item.nombre_avis = column_property(
+    _avis_de_l_item.with_only_columns(func.count(Avis.id)).scalar_subquery()
+)
+Item.note_moyenne = column_property(
+    _avis_de_l_item.with_only_columns(func.round(func.avg(Avis.note), 1)).scalar_subquery()
+)

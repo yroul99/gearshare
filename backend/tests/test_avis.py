@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -237,3 +238,68 @@ def test_ac_03_3_avis_du_plus_recent_au_plus_ancien_sans_email(
 
 def test_ac_03_4_avis_d_un_item_inexistant_renvoie_404(client: TestClient) -> None:
     assert client.get("/items/999999/avis").status_code == 404
+
+
+# --- Moyenne et nombre d'avis sur les items --------------------------------------
+
+
+def _reputations(client: TestClient, item_id: int) -> list[tuple[float | None, int]]:
+    """La moyenne et le nombre d'avis, lus dans le catalogue puis sur l'annonce."""
+    dans_le_catalogue = next(i for i in client.get("/items").json() if i["id"] == item_id)
+    sur_l_annonce = client.get(f"/items/{item_id}").json()
+    return [(i["note_moyenne"], i["nombre_avis"]) for i in (dans_le_catalogue, sur_l_annonce)]
+
+
+@pytest.fixture
+def item_tente(db: Session, alice: User) -> Item:
+    item = Item(owner_id=alice.id, titre="Tente", tarif_jour=12)
+    db.add(item)
+    db.flush()
+    return item
+
+
+def test_ac_03_1_moyenne_et_nombre_dans_le_catalogue_et_l_annonce(
+    client: TestClient, db: Session, item_velo: Item, bob: User, carol: User
+) -> None:
+    _pret_note(db, item_velo, bob, mois=3, note=5)
+    _pret_note(db, item_velo, carol, mois=5, note=4)
+
+    assert _reputations(client, item_velo.id) == [(4.5, 2), (4.5, 2)]
+
+
+def test_ac_03_2_item_sans_avis_n_a_pas_de_moyenne(client: TestClient, item_velo: Item) -> None:
+    assert _reputations(client, item_velo.id) == [(None, 0), (None, 0)]
+
+
+def test_la_moyenne_ne_compte_que_les_avis_de_l_item(
+    client: TestClient, db: Session, item_velo: Item, item_tente: Item, bob: User
+) -> None:
+    _pret_note(db, item_velo, bob, mois=3, note=5)
+    _pret_note(db, item_tente, bob, mois=3, note=1)
+
+    assert _reputations(client, item_velo.id) == [(5.0, 1), (5.0, 1)]
+    assert _reputations(client, item_tente.id) == [(1.0, 1), (1.0, 1)]
+
+
+def test_le_catalogue_ne_fait_pas_une_requete_par_annonce(
+    client: TestClient, db: Session, item_velo: Item, alice: User
+) -> None:
+    def nombre_de_requetes() -> int:
+        requetes: list[str] = []
+
+        def noter(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
+            requetes.append(statement)
+
+        db.expire_all()
+        event.listen(db.connection(), "before_cursor_execute", noter)
+        try:
+            assert client.get("/items").status_code == 200
+        finally:
+            event.remove(db.connection(), "before_cursor_execute", noter)
+        return len(requetes)
+
+    pour_un_item = nombre_de_requetes()
+    db.add_all([Item(owner_id=alice.id, titre=f"Objet {i}", tarif_jour=5) for i in range(4)])
+    db.flush()
+
+    assert nombre_de_requetes() == pour_un_item
