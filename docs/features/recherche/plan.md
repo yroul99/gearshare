@@ -1,7 +1,7 @@
 # Plan d'implémentation — Trouver du matériel libre aux dates voulues
 
 **Fiche** : [fiche.md](fiche.md)
-**Statut** : brouillon
+**Statut** : validé par Yoan le 20 décembre 2026, une fois le code écrit
 **Rédigé par** : l'agent `planificateur`, dans un contexte séparé
 
 ## 1. Rappel du périmètre
@@ -141,7 +141,7 @@ Les déplacer viderait `test_me_ac_02_3_...` de son sens (`a_cloturer` serait fa
 
 ## 5. Migration et retour arrière
 
-- Aucune migration, aucune donnée modifiée. Les réservations passées restent lisibles, clôturables, annulables.
+- Aucune migration, aucune donnée modifiée. Les réservations passées restent lisibles et clôturables.
 - Pour annuler : `git revert` des étapes, de la dernière à la première.
 
 ## 6. Recette manuelle

@@ -24,7 +24,7 @@ def api_error_page(request: Request, exc: ApiError) -> Response:
     if exc.status_code == 401:
         cible = "/connexion"
         if request.method == "GET":
-            # Les filtres et les dates sont gardés, pas « reservation=ok » : rien ne vient d'être fait.
+            # Les filtres et les dates sont gardés, pas « avis=ok » : rien ne vient d'être fait.
             parametres = [(nom, v) for nom, v in request.query_params.multi_items() if v != "ok"]
             suivant = request.url.path + (f"?{urlencode(parametres)}" if parametres else "")
             cible += "?" + urlencode({"suivant": suivant})
@@ -34,6 +34,7 @@ def api_error_page(request: Request, exc: ApiError) -> Response:
     messages = {
         403: "Vous n'avez pas le droit de faire cette action.",
         404: "Cette page n'existe pas ou plus.",
+        422: "Cette adresse n'est pas valide.",
         503: "Le service est momentanément indisponible. Réessayez dans un instant.",
     }
     message = messages.get(exc.status_code, "Une erreur est survenue.")

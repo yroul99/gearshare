@@ -52,6 +52,14 @@ AC-01.4  Given une réservation déjà annulée ou déjà terminée sur mon mat�
 AC-01.5  Given une réservation qui n'existe pas
          When  je tente de la clôturer
          Then  la demande est refusée
+
+AC-01.6  Given une réservation active dont le premier jour n'est pas arrivé
+         When  je tente de la clôturer
+         Then  la demande est refusée : je peux seulement l'annuler
+
+AC-01.7  Given une réservation active dont la date de fin est passée
+         When  le prêteur ou l'emprunteur tente de l'annuler
+         Then  la demande est refusée : le prêteur peut seulement la clôturer
 ```
 
 ### US-02 — Laisser un avis
@@ -171,5 +179,6 @@ Deux choix repris du sujet du TP : seul l'emprunteur note, et la moyenne est aff
 
 ## 9. Questions ouvertes
 
-- Faut-il interdire de clôturer un prêt qui n'a pas encore commencé ? Permis dans le MVP : rien n'y
-  pousse le prêteur, qui dispose de l'annulation.
+- Aucune. Clôturer un prêt qui n'a pas encore commencé, d'abord permis, est interdit depuis la refonte des pages
+  (AC-01.6) : sinon un avis pouvait être donné sur un prêt qui n'a pas eu lieu. De même, annuler un prêt fini est
+  interdit (AC-01.7) : sinon le prêteur pouvait empêcher un mauvais avis.

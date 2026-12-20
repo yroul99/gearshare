@@ -25,7 +25,7 @@ def reserver(
     date_fin: Annotated[date, Form()],
 ) -> Response:
     try:
-        api_client.create_reservation(token, item_id, date_debut, date_fin)
+        reservation = api_client.create_reservation(token, item_id, date_debut, date_fin)
     except ApiError as exc:
         if exc.status_code not in (409, 422):
             raise  # 401, 404, 503... : le gestionnaire global s'en charge
@@ -36,13 +36,13 @@ def reserver(
             request,
             "items/detail.html",
             {
-                **contexte_detail(token, item_id),
-                "erreur": erreur,
-                "saisie": {"date_debut": date_debut, "date_fin": date_fin},
+                **contexte_detail(token, item_id, date_debut.isoformat(), date_fin.isoformat()),
+                "erreur_reservation": erreur,
             },
             status_code=exc.status_code,
         )
-    return RedirectResponse(f"/items/{item_id}?reservation=ok", status_code=303)
+    # L'identifiant, et non « ok » : la page ne confirme que si la réservation existe vraiment.
+    return RedirectResponse(f"/items/{item_id}?reservation={reservation['id']}", status_code=303)
 
 
 @router.post("/reservations/{reservation_id}")
@@ -63,11 +63,13 @@ def changer_statut(
             ("espace/prets.html", contexte_prets(token)) if retour
             else ("items/detail.html", contexte_detail(token, item_id))
         )
-        # le détail dit pourquoi : déjà annulée, ou déjà terminée
+        # le détail dit pourquoi : déjà annulée ou terminée, pas encore commencée, déjà finie
         return templates.TemplateResponse(
             request, page, {**contexte, "erreur": exc.detail}, status_code=409
         )
-    return RedirectResponse("/mon-espace/prets" if retour else f"/items/{item_id}", status_code=303)
+    fait = "cloture" if statut == "terminee" else "annulation"
+    page = "/mon-espace/prets" if retour else f"/items/{item_id}"
+    return RedirectResponse(f"{page}?{fait}=ok", status_code=303)
 
 
 @router.post("/reservations/{reservation_id}/avis")

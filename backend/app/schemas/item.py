@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.creneau import verifier_creneau
+from app.schemas.identifiant import Identifiant
 from app.schemas.texte import Texte
 from app.schemas.user import OwnerRead
 
@@ -46,7 +47,7 @@ class ItemRecherche(BaseModel):
 
     q: Texte | None = Field(default=None, max_length=120)
     disponible: bool | None = None
-    owner_id: int | None = Field(default=None, ge=1, le=2**63 - 1)   # plus grand BIGINT
+    owner_id: Identifiant | None = None
     tarif_max: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
     date_debut: date | None = None
     date_fin: date | None = None

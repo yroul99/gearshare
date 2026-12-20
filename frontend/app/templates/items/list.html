@@ -1,66 +1,90 @@
 {% extends "base.html" %}
-{% from "items/_note.html" import reputation %}
+{% from "_alertes.html" import erreurs as alerte %}
+{% from "items/_note.html" import prix, reputation %}
 
-{% block title %}Objets — GearShare{% endblock %}
+{% block title %}Catalogue — GearShare{% endblock %}
+
+{% block bandeau %}
+<div class="bandeau">
+  <div class="largeur">
+    <h1>Empruntez le matériel d’un autre étudiant</h1>
+    <form class="recherche" method="get" action="/items" role="search">
+      <div class="champ">
+        <label for="q">Que cherchez-vous ?</label>
+        <input type="search" id="q" name="q" value="{{ filtres.q }}" maxlength="120">
+      </div>
+      <div class="champ">
+        <label for="date_debut">Du</label>
+        <input type="date" id="date_debut" name="date_debut" value="{{ filtres.date_debut }}" min="{{ aujourdhui() }}">
+      </div>
+      <div class="champ">
+        <label for="date_fin">Au</label>
+        <input type="date" id="date_fin" name="date_fin" value="{{ filtres.date_fin }}" min="{{ aujourdhui() }}">
+      </div>
+      <div class="champ">
+        <label for="tarif_max">Tarif max. / jour (€)</label>
+        <input type="text" inputmode="decimal" id="tarif_max" name="tarif_max" value="{{ filtres.tarif_max }}">
+      </div>
+      <button type="submit" class="bouton">Rechercher</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
 
 {% block content %}
-<h1>Objets</h1>
-
-<p><a href="/items/new">Proposer un objet</a></p>
-
-<form class="recherche" method="get" action="/items" role="search">
-  <div>
-    <label for="q">Que cherchez-vous ?</label>
-    <input type="search" id="q" name="q" value="{{ filtres.q }}" maxlength="120">
-  </div>
-  <div>
-    <label for="date_debut">Du</label>
-    <input type="date" id="date_debut" name="date_debut" value="{{ filtres.date_debut }}">
-  </div>
-  <div>
-    <label for="date_fin">Au</label>
-    <input type="date" id="date_fin" name="date_fin" value="{{ filtres.date_fin }}">
-  </div>
-  <div>
-    <label for="tarif_max">Tarif maximum par jour (€)</label>
-    <input type="text" inputmode="decimal" id="tarif_max" name="tarif_max" value="{{ filtres.tarif_max }}">
-  </div>
-  <button type="submit">Rechercher</button>
-</form>
-
 {% if erreurs %}
-  <div class="alerte alerte-erreur">
-    {% for erreur in erreurs %}<p>{{ erreur }}</p>{% endfor %}
+  <div class="pile">
+    {{ alerte(erreurs) }}
+    <a class="bouton secondaire" href="/items">Effacer les filtres</a>
   </div>
 {% elif page_inconnue %}
-  <p>Cette page de résultats n'existe pas. <a href="{{ adresse_page(1) }}">Revenir à la première page</a></p>
+  <div class="vide pile">
+    <p>Cette page de résultats n'existe pas.</p>
+    <a class="bouton secondaire" href="{{ adresse_page(1) }}">Revenir à la première page</a>
+  </div>
 {% elif items %}
-  <p>{{ total }} résultat{{ "s" if total > 1 }}{% if a_des_filtres %}. <a href="/items">Effacer les filtres</a>{% endif %}</p>
-  <table>
-    <thead>
-      <tr><th>Objet</th><th>Tarif / jour</th><th>Avis</th><th>Statut</th></tr>
-    </thead>
-    <tbody>
-      {% for item in items %}
-        <tr>
-          <td><a href="/items/{{ item.id }}{{ suffixe_dates }}">{{ item.titre }}</a></td>
-          <td>{{ item.tarif_jour }} €</td>
-          <td>{{ reputation(item) }}</td>
-          <td>{{ "Disponible" if item.disponible else "Indisponible" }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <p>
+    <strong>{{ total }} résultat{{ "s" if total > 1 }}</strong>
+    {%- if suffixe_dates %}, libre{{ "s" if total > 1 }} du {{ filtres.date_debut | jour }} au {{ filtres.date_fin | jour }}{% endif %}
+    {%- if a_des_filtres %}. <a href="/items">Effacer les filtres</a>{% endif %}
+  </p>
+  <ul class="annonces">
+    {% for item in items %}
+      <li class="annonce">
+        <div class="annonce-texte">
+          <h2><a href="/items/{{ item.id }}{{ suffixe_dates }}">{{ item.titre }}</a></h2>
+          {% if item.description %}<p class="extrait discret">{{ item.description }}</p>{% endif %}
+          <p class="infos">
+            <span>Prêté par {{ item.owner.display_name }}</span>
+            {% if item.nombre_avis %}<span>{{ reputation(item) }}</span>{% endif %}
+            {% if not item.disponible %}<span class="statut statut-indisponible">Indisponible</span>{% endif %}
+          </p>
+        </div>
+        <div class="annonce-prix">
+          {{ prix(item) }}
+          {% if creneau %}<p class="discret">{{ item.tarif_jour | duree_et_total(*creneau) }}</p>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
   {% if nombre_pages > 1 %}
     <nav class="pagination" aria-label="Pages de résultats">
-      {% if page > 1 %}<a href="{{ adresse_page(page - 1) }}" rel="prev">Page précédente</a>{% endif %}
+      {% if page > 1 %}<a class="bouton secondaire" href="{{ adresse_page(page - 1) }}" rel="prev">Page précédente</a>{% endif %}
       <span>Page {{ page }} sur {{ nombre_pages }}</span>
-      {% if page < nombre_pages %}<a href="{{ adresse_page(page + 1) }}" rel="next">Page suivante</a>{% endif %}
+      {% if page < nombre_pages %}<a class="bouton secondaire" href="{{ adresse_page(page + 1) }}" rel="next">Page suivante</a>{% endif %}
     </nav>
   {% endif %}
 {% elif a_des_filtres %}
-  <p>Aucun matériel ne correspond à votre recherche. <a href="/items">Effacer les filtres</a></p>
+  {% set conseils = (["un mot plus général"] if filtres.q else []) + (["d'autres dates"] if suffixe_dates else [])
+                    + (["un tarif plus élevé"] if filtres.tarif_max else []) %}
+  <div class="vide pile">
+    <p>Aucun matériel ne correspond à votre recherche. Essayez {{ conseils | join(" ou ") }}.</p>
+    <a class="bouton secondaire" href="/items">Effacer les filtres</a>
+  </div>
 {% else %}
-  <p>Aucun objet pour le moment.</p>
+  <div class="vide pile">
+    <p>Le catalogue est vide pour le moment. Vous avez du matériel qui dort ?</p>
+    <a class="bouton" href="/items/new">Proposer un objet</a>
+  </div>
 {% endif %}
 {% endblock %}

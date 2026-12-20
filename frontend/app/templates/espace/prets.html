@@ -1,45 +1,37 @@
 {% extends "base.html" %}
+{% from "_actions.html" import actions %}
+{% from "_alertes.html" import erreurs, succes %}
 {% from "_statuts.html" import statut %}
 {% from "espace/_onglets.html" import onglets %}
 
 {% block title %}Mes prêts — GearShare{% endblock %}
 
-{% macro action(pret, valeur, libelle) %}
-<form method="post" action="/reservations/{{ pret.id }}">
-  <input type="hidden" name="statut" value="{{ valeur }}">
-  <input type="hidden" name="item_id" value="{{ pret.item_id }}">
-  <input type="hidden" name="retour" value="prets">
-  <button type="submit">{{ libelle }}</button>
-</form>
-{% endmacro %}
-
 {% block content %}
 <h1>Mon espace</h1>
 {{ onglets("prets") }}
 
-{% if erreur %}
-  <p class="alerte alerte-erreur">{{ erreur }}</p>
-{% endif %}
+<div class="pile">
+{{ erreurs([erreur] if erreur else []) }}
+{% if request.query_params.get("annulation") == "ok" %}{{ succes("Le prêt est annulé.") }}{% endif %}
+{% if request.query_params.get("cloture") == "ok" %}{{ succes("Le prêt est clôturé. L'emprunteur peut maintenant laisser un avis.") }}{% endif %}
 
 {% if prets %}
-  <table>
+  <table class="tableau">
     <thead>
-      <tr><th>Matériel</th><th>Emprunteur</th><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>
+      <tr>
+        <th>Matériel</th><th>Emprunteur</th><th>Du</th><th>Au</th><th>Statut</th>
+        <th><span class="cache">Actions</span></th>
+      </tr>
     </thead>
     <tbody>
       {% for pret in prets %}
         <tr>
-          <td><a href="/items/{{ pret.item_id }}">{{ pret.item.titre }}</a></td>
-          <td>{{ pret.borrower.display_name }}</td>
-          <td>{{ pret.date_debut }}</td>
-          <td>{{ pret.date_fin }}</td>
+          <td class="principal"><a href="/items/{{ pret.item_id }}">{{ pret.item.titre }}</a></td>
+          <td data-titre="Emprunteur">{{ pret.borrower.display_name }}</td>
+          <td data-titre="Du">{{ pret.date_debut | jour }}</td>
+          <td data-titre="Au">{{ pret.date_fin | jour }}</td>
           <td>{{ statut(pret, pour_preteur=true) }}</td>
-          <td>
-            {% if pret.statut == "active" %}
-              {{ action(pret, "terminee", "Clôturer") }}
-              {{ action(pret, "annulee", "Annuler") }}
-            {% endif %}
-          </td>
+          <td>{{ actions(pret, est_preteur=true, retour="prets") }}</td>
         </tr>
       {% endfor %}
     </tbody>
@@ -47,4 +39,5 @@
 {% else %}
   <p>Personne n'a encore réservé votre matériel.</p>
 {% endif %}
+</div>
 {% endblock %}

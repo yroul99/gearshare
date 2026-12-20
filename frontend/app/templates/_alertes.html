@@ -1,0 +1,10 @@
+{% macro erreurs(messages) %}
+{% if messages %}
+<div class="alerte alerte-erreur" role="alert">
+  {% if messages | length == 1 %}<p>{{ messages[0] }}</p>{% else %}
+  <ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro succes(message) %}<p class="alerte alerte-succes" role="status">{{ message }}</p>{% endmacro %}

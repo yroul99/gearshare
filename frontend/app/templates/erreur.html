@@ -3,7 +3,9 @@
 {% block title %}Erreur — GearShare{% endblock %}
 
 {% block content %}
-<h1>Oups</h1>
-<p>{{ message }}</p>
-<p><a href="/items">Retour à la liste du matériel</a></p>
+<div class="vide pile">
+  <h1>Impossible d'afficher cette page</h1>
+  <p>{{ message }}</p>
+  <a class="bouton secondaire" href="/items">Retour au catalogue</a>
+</div>
 {% endblock %}

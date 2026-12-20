@@ -1,7 +1,7 @@
 # Journal de l'usage de l'agent
 
 Outil : Claude Code (modèle Opus 5.5). Projet réalisé seul : la relecture de chaque PR est faite par un agent
-au contexte neuf, puis par moi. Ce journal est tenu par l'agent au fil du travail, à partir de ce qui s'est
+au contexte neuf ; je valide les fiches, les plans et chaque fusion. Ce journal est tenu par l'agent au fil du travail, à partir de ce qui s'est
 réellement passé. Les séances 1 à 5 ont leurs propres documents de review (voir le [README](../../README.md)).
 
 ## 20 décembre 2026 — Mise à niveau (PR 1)
@@ -76,3 +76,35 @@ listés un par un avec leur adaptation.
 dates, cliquait sur « Réserver », et perdait tout à la connexion. Le critère et la recette passaient, parce qu'ils
 suivaient le lien « Connectez-vous » et non le geste naturel. Détail dans
 [la review](../features/recherche/review.md).
+
+## 20 décembre 2026 — Nouvelle interface
+
+**Décisions** : direction visuelle, CSS écrit à la main et commande de démonstration choisis par l'agent, à valider
+dans la pull request.
+
+**Ce que les captures ont montré** : les tests et les recettes étaient verts, mais la première série de captures
+révélait six défauts, dont un onglet coupé et des champs qui dépassaient sur téléphone. Aucun test ne les voyait.
+
+**Ce que la relecture a trouvé** : les données de démonstration étaient trop sages. Avec un nom de 80 lettres
+sans espace, accepté par l'API, tout le catalogue débordait pour tous les visiteurs. Détail dans
+[la review](../features/refonte-front/review.md).
+
+**Ce que l'agent a ajouté sans qu'on le demande** : les données de démonstration et les tests du frontend, qui
+n'en avait aucun.
+
+### La critique, après les tests verts
+
+**Prompt**
+
+> /impeccable critique le catalogue et la page d'annonce
+
+Résultat : 23 sur 40, avec cinq problèmes importants qu'aucun test ne voyait. L'agent a posé quatre questions ;
+j'ai choisi de tout corriger, de ne pas faire payer le jour de retour, et d'exiger une confirmation avant
+d'annuler ou de clôturer.
+
+**L'erreur de l'agent la plus instructive** : en corrigeant ces problèmes, il a supprimé la légende « sur les
+trois prochains mois », ajoutée deux heures plus tôt à la demande de la première relecture. La seconde relecture
+l'a retrouvé en relisant l'ancienne review. Aucun test ne protégeait cette phrase.
+
+**Ce que j'ai vu moi-même** : des annonces « WWWW » et « XXXX » dans le catalogue. C'étaient les données d'essai
+de l'agent relecteur, restées dans ma base. Il a maintenant interdiction d'en créer.

@@ -5,22 +5,27 @@
 {% block title %}Mes emprunts — GearShare{% endblock %}
 
 {% macro tableau(emprunts) %}
-<table>
+<table class="tableau">
   <thead>
-    <tr><th>Matériel</th><th>Prêteur</th><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>
+    <tr>
+      <th>Matériel</th><th>Prêteur</th><th>Du</th><th>Au</th><th>Statut</th>
+      <th><span class="cache">Actions</span></th>
+    </tr>
   </thead>
   <tbody>
     {% for emprunt in emprunts %}
       <tr>
-        <td><a href="/items/{{ emprunt.item_id }}">{{ emprunt.item.titre }}</a></td>
-        <td>{{ emprunt.item.owner.display_name }}</td>
-        <td>{{ emprunt.date_debut }}</td>
-        <td>{{ emprunt.date_fin }}</td>
+        <td class="principal"><a href="/items/{{ emprunt.item_id }}">{{ emprunt.item.titre }}</a></td>
+        <td data-titre="Prêteur">{{ emprunt.item.owner.display_name }}</td>
+        <td data-titre="Du">{{ emprunt.date_debut | jour }}</td>
+        <td data-titre="Au">{{ emprunt.date_fin | jour }}</td>
         <td>{{ statut(emprunt) }}</td>
         <td>
-          {% if emprunt.statut == "terminee" and not emprunt.avis_depose %}
-            <a href="/items/{{ emprunt.item_id }}#avis-{{ emprunt.id }}">Laisser un avis</a>
-          {% endif %}
+          {%- if emprunt.statut == "terminee" and not emprunt.avis_depose %}
+            <div class="actions">
+              <a class="bouton secondaire" href="/items/{{ emprunt.item_id }}#avis-{{ emprunt.id }}">Laisser un avis</a>
+            </div>
+          {% endif -%}
         </td>
       </tr>
     {% endfor %}
@@ -32,17 +37,21 @@
 <h1>Mon espace</h1>
 {{ onglets("emprunts") }}
 
-<h2>En cours ou à venir</h2>
-{% if en_cours %}
-  {{ tableau(en_cours) }}
-{% else %}
-  <p>Aucun emprunt en cours. <a href="/items">Parcourir le matériel</a></p>
-{% endif %}
+<section>
+  <h2>En cours ou à venir</h2>
+  {% if en_cours %}
+    {{ tableau(en_cours) }}
+  {% else %}
+    <p>Aucun emprunt en cours. <a href="/items">Parcourir le catalogue</a></p>
+  {% endif %}
+</section>
 
-<h2>Passés</h2>
-{% if passes %}
-  {{ tableau(passes) }}
-{% else %}
-  <p>Aucun emprunt terminé ou annulé.</p>
-{% endif %}
+<section class="section">
+  <h2>Passés</h2>
+  {% if passes %}
+    {{ tableau(passes) }}
+  {% else %}
+    <p>Aucun emprunt terminé ou annulé.</p>
+  {% endif %}
+</section>
 {% endblock %}

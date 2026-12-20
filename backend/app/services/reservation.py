@@ -70,6 +70,8 @@ class ReservationService:
             raise AccesRefuse("Seul le propriétaire du matériel peut clôturer ce prêt")
         if reservation.statut != "active":
             raise ConflitReservation("Seule une réservation active peut être clôturée")
+        if reservation.date_debut > date.today():
+            raise ConflitReservation("Ce prêt n'a pas encore commencé : il peut seulement être annulé")
         reservation.statut = "terminee"
         return self.reservations.add(reservation)
 
@@ -77,5 +79,7 @@ class ReservationService:
         reservation = self.consulter(reservation_id, current_user_id=current_user_id)
         if reservation.statut != "active":
             raise ConflitReservation("Seule une réservation active peut être annulée")
+        if reservation.a_cloturer:   # sinon, l'annulation priverait l'emprunteur de son avis
+            raise ConflitReservation("Ce prêt est fini : il peut seulement être clôturé par le prêteur")
         reservation.statut = "annulee"
         return self.reservations.add(reservation)

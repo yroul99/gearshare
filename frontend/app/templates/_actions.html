@@ -1,0 +1,32 @@
+{# Annuler et clôturer sont définitifs : le premier clic explique, le second confirme. #}
+{% macro confirmer(reservation, statut, verbe, nom, consequence, retour, style) %}
+<details>
+  <summary class="bouton {{ style }}"
+           aria-label="{{ verbe }} : {{ reservation.item.titre }}, {{ reservation.borrower.display_name }}, {{ reservation.date_debut | jour }}">{{ verbe }}</summary>
+  <form method="post" action="/reservations/{{ reservation.id }}">
+    <input type="hidden" name="statut" value="{{ statut }}">
+    <input type="hidden" name="item_id" value="{{ reservation.item_id }}">
+    {% if retour %}<input type="hidden" name="retour" value="{{ retour }}">{% endif %}
+    <p>{{ consequence }} C'est définitif.</p>
+    <button type="submit" class="bouton {{ 'danger' if statut == 'annulee' }}">Confirmer {{ nom }}</button>
+  </form>
+</details>
+{% endmacro %}
+
+{# Un prêt fini ne s'annule plus, un prêt pas encore commencé ne se clôture pas. #}
+{% macro actions(reservation, est_preteur, retour="") %}
+{%- set commence = reservation.date_debut <= aujourdhui() -%}
+{%- set jours_restants = reservation.date_fin > aujourdhui() -%}
+{%- set annulable = not reservation.a_cloturer -%}
+{%- set cloturable = est_preteur and commence -%}
+{%- if reservation.statut == "active" and (annulable or cloturable) %}
+<div class="actions">
+  {% if annulable %}{{ confirmer(reservation, "annulee", "Annuler", "l'annulation",
+    "Ces dates redeviendront libres" ~ (" et aucun avis ne pourra être donné." if commence else "."), retour, "secondaire") }}{% endif %}
+  {% if cloturable %}{{ confirmer(reservation, "terminee", "Clôturer", "la clôture",
+    "Le matériel vous a été rendu ? " ~ ("Les jours restants redeviendront libres. " if jours_restants else "")
+      ~ reservation.borrower.display_name ~ " pourra laisser un avis.",
+    retour, "" if reservation.a_cloturer else "secondaire") }}{% endif %}
+</div>
+{% endif -%}
+{% endmacro %}

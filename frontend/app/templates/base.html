@@ -3,26 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b4f3a">
   <title>{% block title %}GearShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', path='icone.svg') }}" type="image/svg+xml">
 </head>
+{% set ici = request.url.path %}
+{% macro lien(adresse, libelle, dedans=false) -%}
+<a href="{{ adresse }}"{% if ici == adresse %} aria-current="page"{% elif dedans %} aria-current="true"{% endif %}>{{ libelle }}</a>
+{%- endmacro %}
 <body>
-  <header>
-    <nav>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <nav class="largeur" aria-label="Navigation principale">
       <a href="/" class="logo">GearShare</a>
-      <a href="/items">Objets</a>
-      <a href="/mon-espace">Mon espace</a>
+      {{ lien("/items", "Catalogue", dedans=ici.startswith("/items/") and not ici.endswith(("/new", "/modifier"))) }}
+      {{ lien("/items/new", "Proposer un objet") }}
       {% if request.cookies.get("access_token") %}
+        {{ lien("/mon-espace", "Mon espace", dedans=ici.startswith("/mon-espace/")) }}
         <form method="post" action="/deconnexion">
           <button type="submit">Se déconnecter</button>
         </form>
       {% else %}
-        <a href="/connexion">Se connecter</a>
+        {{ lien("/connexion", "Se connecter") }}
       {% endif %}
     </nav>
   </header>
-  <main>
-    {% block content %}{% endblock %}
+  <main id="contenu" tabindex="-1">
+    {% block bandeau %}{% endblock %}
+    <div class="contenu largeur">
+      {% block content %}{% endblock %}
+    </div>
   </main>
 </body>
 </html>

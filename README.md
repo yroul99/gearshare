@@ -20,6 +20,13 @@ docker compose up --build
 | Application | <http://localhost:8080> |
 | Documentation de l'API | <http://localhost:8000/docs> |
 
+Le catalogue est vide au départ. Pour découvrir l'application avec des annonces, des prêts et des avis,
+dans un second terminal :
+
+```bash
+docker compose exec backend python -m app.demo    # crée trois comptes et affiche leur mot de passe
+```
+
 Les migrations sont appliquées automatiquement avant le démarrage du backend. Avant tout usage hors
 de votre machine, remplacez `JWT_SECRET` dans `.env` par le résultat de `openssl rand -hex 32`.
 
@@ -45,7 +52,8 @@ Avec les services démarrés :
 
 ```bash
 docker compose run --rm lint                                  # ruff
-docker compose exec backend pytest --cov=app                  # tests, sur une base séparée
+docker compose exec backend pytest --cov=app                  # tests de l'API, sur une base séparée
+docker compose exec frontend pytest                           # tests des pages, avec une fausse API
 docker compose exec backend alembic check                     # modèles et migrations concordent
 ```
 
@@ -59,6 +67,8 @@ Ces vérifications sont rejouées par la [CI](.github/workflows/ci.yml) sur chaq
 | [docs/features/avis/](docs/features/avis/) | Avis sur les prêts terminés : fiche, plan, review |
 | [docs/features/mon-espace/](docs/features/mon-espace/) | Mes emprunts, mes prêts, mes annonces : fiche, plan, review |
 | [docs/features/recherche/](docs/features/recherche/) | Recherche par dates, mot et tarif : fiche, plan, review |
+| [docs/features/refonte-front/](docs/features/refonte-front/) | Nouvelle interface, calendrier, données de démonstration : fiche, plan, review |
+| [docs/retour-experience.md](docs/retour-experience.md) | Ce que j'ai décidé, où l'agent s'est trompé, ce que je ferais autrement |
 | [docs/securite.md](docs/securite.md) | Qui a le droit de quoi, décisions sur le JWT et les mots de passe |
 | [docs/choix-migrations.md](docs/choix-migrations.md) | Pourquoi un service `migrate` dans Compose |
 | [docs/cas-tests-chevauchement.md](docs/cas-tests-chevauchement.md) | Les cas de chevauchement de créneaux |
