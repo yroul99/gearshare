@@ -152,6 +152,11 @@ def test_anonyme_ne_peut_pas_lire_les_reservations(
     _assert_401(client.get(f"/reservations/{reservation_active.id}"))
 
 
+@pytest.mark.parametrize("role", ["emprunteur", "preteur"])
+def test_me_ac_01_4_anonyme_ne_lit_ni_emprunts_ni_prets(client: TestClient, role: str) -> None:
+    _assert_401(client.get("/reservations", params={"role": role}))
+
+
 @pytest.mark.parametrize("qui", ["alice", "bob"])
 def test_emprunteur_et_preteur_lisent_la_reservation(
     clients: dict[str, TestClient], reservation_active: Reservation, qui: str

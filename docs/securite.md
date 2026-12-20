@@ -9,7 +9,7 @@
 | Modifier / remplacer / supprimer un matériel | Son propriétaire uniquement ; un matériel déjà réservé ne se supprime pas (`409`) | `401` / `403` |
 | Réserver un matériel | Utilisateur authentifié, **sauf** le propriétaire lui-même ; l'emprunteur est l'auteur du jeton | `401` / `409` |
 | Voir les créneaux déjà réservés d'un matériel | Tout le monde ; les dates seules, jamais l'emprunteur | — |
-| Lister les réservations | Utilisateur authentifié ; seulement celles où il est emprunteur ou prêteur | `401` |
+| Lister les réservations | Utilisateur authentifié ; seulement celles où il est emprunteur ou prêteur. Chacun voit le nom affiché de l'autre, jamais son email | `401` |
 | Consulter une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | Annuler une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | Clôturer un prêt | Le propriétaire du matériel uniquement | `401` / `403` |

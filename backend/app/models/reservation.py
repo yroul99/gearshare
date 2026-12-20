@@ -65,6 +65,10 @@ class Reservation(Base):
     def avis_depose(self) -> bool:
         return self.avis is not None
 
+    @property
+    def a_cloturer(self) -> bool:
+        return self.statut == "active" and self.date_fin < date.today()
+
 
 # Nécessaire pour mélanger « = » et « && » dans un index GiST. En production, c'est la migration qui
 # la crée ; ici, c'est pour `create_all`, utilisé par les tests.

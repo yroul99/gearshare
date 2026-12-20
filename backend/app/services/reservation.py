@@ -4,7 +4,7 @@ from typing import Literal
 from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
 from app.models.reservation import Reservation
 from app.repositories.item import ItemRepository
-from app.repositories.reservation import ReservationRepository
+from app.repositories.reservation import ReservationRepository, Role
 
 
 class ReservationService:
@@ -29,10 +29,11 @@ class ReservationService:
         return reservation
 
     def list_reservations(
-        self, *, current_user_id: int, item_id: int | None = None, skip: int = 0, limit: int = 20
+        self, *, current_user_id: int, role: Role | None = None, item_id: int | None = None,
+        skip: int = 0, limit: int = 20,
     ) -> list[Reservation]:
         return self.reservations.list_visibles(
-            current_user_id, item_id=item_id, skip=skip, limit=limit
+            current_user_id, role=role, item_id=item_id, skip=skip, limit=limit
         )
 
     def creneaux_occupes(self, item_id: int) -> list[Reservation]:
