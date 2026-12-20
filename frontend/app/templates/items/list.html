@@ -4,11 +4,38 @@
 {% block title %}Objets — GearShare{% endblock %}
 
 {% block content %}
-<h1>Objets disponibles</h1>
+<h1>Objets</h1>
 
 <p><a href="/items/new">Proposer un objet</a></p>
 
-{% if items %}
+<form class="recherche" method="get" action="/items" role="search">
+  <div>
+    <label for="q">Que cherchez-vous ?</label>
+    <input type="search" id="q" name="q" value="{{ filtres.q }}" maxlength="120">
+  </div>
+  <div>
+    <label for="date_debut">Du</label>
+    <input type="date" id="date_debut" name="date_debut" value="{{ filtres.date_debut }}">
+  </div>
+  <div>
+    <label for="date_fin">Au</label>
+    <input type="date" id="date_fin" name="date_fin" value="{{ filtres.date_fin }}">
+  </div>
+  <div>
+    <label for="tarif_max">Tarif maximum par jour (€)</label>
+    <input type="text" inputmode="decimal" id="tarif_max" name="tarif_max" value="{{ filtres.tarif_max }}">
+  </div>
+  <button type="submit">Rechercher</button>
+</form>
+
+{% if erreurs %}
+  <div class="alerte alerte-erreur">
+    {% for erreur in erreurs %}<p>{{ erreur }}</p>{% endfor %}
+  </div>
+{% elif page_inconnue %}
+  <p>Cette page de résultats n'existe pas. <a href="{{ adresse_page(1) }}">Revenir à la première page</a></p>
+{% elif items %}
+  <p>{{ total }} résultat{{ "s" if total > 1 }}{% if a_des_filtres %}. <a href="/items">Effacer les filtres</a>{% endif %}</p>
   <table>
     <thead>
       <tr><th>Objet</th><th>Tarif / jour</th><th>Avis</th><th>Statut</th></tr>
@@ -16,7 +43,7 @@
     <tbody>
       {% for item in items %}
         <tr>
-          <td><a href="/items/{{ item.id }}">{{ item.titre }}</a></td>
+          <td><a href="/items/{{ item.id }}{{ suffixe_dates }}">{{ item.titre }}</a></td>
           <td>{{ item.tarif_jour }} €</td>
           <td>{{ reputation(item) }}</td>
           <td>{{ "Disponible" if item.disponible else "Indisponible" }}</td>
@@ -24,6 +51,15 @@
       {% endfor %}
     </tbody>
   </table>
+  {% if nombre_pages > 1 %}
+    <nav class="pagination" aria-label="Pages de résultats">
+      {% if page > 1 %}<a href="{{ adresse_page(page - 1) }}" rel="prev">Page précédente</a>{% endif %}
+      <span>Page {{ page }} sur {{ nombre_pages }}</span>
+      {% if page < nombre_pages %}<a href="{{ adresse_page(page + 1) }}" rel="next">Page suivante</a>{% endif %}
+    </nav>
+  {% endif %}
+{% elif a_des_filtres %}
+  <p>Aucun matériel ne correspond à votre recherche. <a href="/items">Effacer les filtres</a></p>
 {% else %}
   <p>Aucun objet pour le moment.</p>
 {% endif %}

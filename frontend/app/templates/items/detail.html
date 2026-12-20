@@ -91,12 +91,16 @@
       <button type="submit">Publier mon avis</button>
     </form>
   {% endfor %}
-{% elif not request.cookies.get("access_token") %}
-  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour réserver.</p>
 {% endif %}
 
+{% if not est_preteur %}
 <h2>Réserver</h2>
 
+{% if not request.cookies.get("access_token") %}
+<p><a href="/connexion?suivant={{ adresse | urlencode }}">Connectez-vous</a> pour réserver.</p>
+{% elif not item.disponible %}
+<p>Le prêteur ne propose pas ce matériel en ce moment.</p>
+{% else %}
 <form method="post" action="/items/{{ item.id }}/reservations">
   <label for="date_debut">Du</label>
   <input type="date" id="date_debut" name="date_debut"
@@ -106,6 +110,8 @@
          value="{{ saisie.date_fin if saisie else '' }}" required>
   <button type="submit">Réserver</button>
 </form>
+{% endif %}
+{% endif %}
 
 <h2>Avis des emprunteurs</h2>
 

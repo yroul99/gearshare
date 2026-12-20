@@ -63,3 +63,16 @@ test écrit deux heures plus tôt pour les avis, et lève une limite que la fich
 l'emprunteur, juste à côté du bouton « Annuler ». En cliquant dessus, il aurait perdu son droit de noter. Les
 tests étaient verts et la recette aussi : elle vérifiait que le prêteur voyait la mention, pas que
 l'emprunteur ne la voyait pas. Détail dans [la review](../features/mon-espace/review.md).
+
+## 20 décembre 2026 — Recherche par dates
+
+**Décisions** : trois choix proposés par l'agent avec sa recommandation. Réponse : « a partout ».
+
+**Ce que le planificateur a trouvé** : refuser de réserver à une date passée, décision anodine dans la fiche,
+cassait une dizaine de tests existants, dont certains auraient pu rester verts pour une mauvaise raison. Il les a
+listés un par un avec leur adaptation.
+
+**Ce que la relecture a trouvé** : un visiteur non connecté voyait le formulaire de réservation rempli avec ses
+dates, cliquait sur « Réserver », et perdait tout à la connexion. Le critère et la recette passaient, parce qu'ils
+suivaient le lien « Connectez-vous » et non le geste naturel. Détail dans
+[la review](../features/recherche/review.md).

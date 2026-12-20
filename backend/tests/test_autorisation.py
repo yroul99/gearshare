@@ -26,9 +26,10 @@ from app.core.exceptions import AccesRefuse, ConflitItem
 from app.models import Avis, Item, Reservation, User
 from app.repositories.item import ItemRepository
 from app.services.item import ItemService
+from tests.dates import creneau
 
 ITEM = {"titre": "Vélo", "tarif_jour": 8.5}
-RESERVATION = {"date_debut": "2026-10-01", "date_fin": "2026-10-03"}
+RESERVATION = creneau(10, 12)
 
 
 @pytest.fixture

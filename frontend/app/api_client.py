@@ -32,7 +32,9 @@ class ApiClient:
     def __init__(self, base_url: str, timeout: float = 10) -> None:
         self._http = httpx.Client(base_url=base_url, timeout=timeout)
 
-    def _send(self, method: str, url: str, *, token: str | None = None, **kwargs: Any) -> Any:
+    def _request(
+        self, method: str, url: str, *, token: str | None = None, **kwargs: Any
+    ) -> httpx.Response:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         try:
             response = self._http.request(method, url, headers=headers, **kwargs)
@@ -44,6 +46,10 @@ class ApiClient:
             except ValueError:
                 detail = response.text
             raise ApiError(response.status_code, detail)
+        return response
+
+    def _send(self, method: str, url: str, *, token: str | None = None, **kwargs: Any) -> Any:
+        response = self._request(method, url, token=token, **kwargs)
         return response.json() if response.content else None
 
     def _send_tout(
@@ -73,8 +79,12 @@ class ApiClient:
     def get_me(self, token: str | None) -> dict[str, Any]:
         return self._send("GET", "/auth/me", token=token)
 
-    def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
-        return self._send("GET", "/items", params={"limit": limit})
+    def chercher_items(
+        self, filtres: dict[str, str], *, skip: int, limit: int
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Une page de résultats, et leur nombre total."""
+        response = self._request("GET", "/items", params={**filtres, "skip": skip, "limit": limit})
+        return response.json(), int(response.headers["X-Total-Count"])
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")

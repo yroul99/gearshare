@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
 from app.models import Base, Item, Reservation, User
+from tests.dates import dans
 
 
 @pytest.fixture(scope="session")
@@ -105,7 +106,7 @@ def item_velo(db: Session, alice: User) -> Item:
 
 @pytest.fixture
 def reservation_active(db: Session, item_velo: Item, bob: User) -> Reservation:
-    """Une réservation au statut `active` du vélo d'Alice, empruntée par Bob."""
+    """Une réservation au statut `active` du vélo d'Alice, empruntée par Bob, dont la fin est passée."""
     reservation = Reservation(item_id=item_velo.id, borrower_id=bob.id,
                               date_debut=date(2026, 9, 1), date_fin=date(2026, 9, 5),
                               statut="active")
@@ -142,3 +143,13 @@ def compter_requetes(db: Session) -> Callable[[Callable[[], Any]], int]:
         return len(requetes)
 
     return compter
+
+
+@pytest.fixture
+def reservation_a_venir(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Le vélo d'Alice réservé par Bob, de J+10 à J+14."""
+    reservation = Reservation(item_id=item_velo.id, borrower_id=bob.id,
+                              date_debut=dans(10), date_fin=dans(14), statut="active")
+    db.add(reservation)
+    db.flush()
+    return reservation

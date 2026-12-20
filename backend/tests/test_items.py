@@ -138,7 +138,10 @@ def test_lister_sans_limit_renvoie_20_items_au_plus(client: TestClient, db: Sess
 
 @pytest.mark.parametrize(
     "params",
-    [{"limit": 0}, {"limit": 101}, {"limit": 500}, {"skip": -1}, {"disponible": "peut-etre"}],
+    [
+        {"limit": 0}, {"limit": 101}, {"limit": 500}, {"skip": -1}, {"skip": 2**63},
+        {"disponible": "peut-etre"},
+    ],
 )
 def test_lister_avec_parametre_invalide_renvoie_422(
     client: TestClient, params: dict[str, Any]

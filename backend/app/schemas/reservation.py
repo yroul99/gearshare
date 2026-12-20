@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.creneau import verifier_creneau
 from app.schemas.user import OwnerRead
 
 
@@ -15,8 +16,7 @@ class ReservationCreate(BaseModel):
 
     @model_validator(mode="after")
     def check_dates(self) -> "ReservationCreate":
-        if self.date_fin <= self.date_debut:
-            raise ValueError("date_fin doit être postérieure à date_debut")
+        verifier_creneau(self.date_debut, self.date_fin)
         return self
 
 

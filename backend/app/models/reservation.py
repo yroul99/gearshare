@@ -5,9 +5,11 @@ from sqlalchemy import (
     DDL,
     BigInteger,
     CheckConstraint,
+    ColumnElement,
     Date,
     ForeignKey,
     String,
+    and_,
     event,
     func,
     literal_column,
@@ -60,6 +62,12 @@ class Reservation(Base):
     avis: Mapped["Avis | None"] = relationship(
         back_populates="reservation", cascade="all, delete-orphan"
     )
+
+    @classmethod
+    def occupe(cls, debut: date, fin: date) -> ColumnElement[bool]:
+        """Condition SQL « cette réservation empêche d'emprunter de `debut` à `fin` ». Même règle que la
+        contrainte d'exclusion ci-dessus : deux réservations jointives ne se gênent pas."""
+        return and_(cls.statut == "active", cls.date_debut < fin, cls.date_fin > debut)
 
     @property
     def avis_depose(self) -> bool:

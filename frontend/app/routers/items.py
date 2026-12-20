@@ -1,4 +1,5 @@
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -24,10 +25,81 @@ def contexte_detail(token: str | None, item_id: int) -> dict[str, Any]:
     }
 
 
+MESSAGES_CRENEAU = {
+    "creneau_incomplet": "Indiquez les deux dates, ou aucune.",
+    "creneau_inverse": "La date de fin doit être après la date de début.",
+    "creneau_passe": "La date de début est déjà passée.",
+}
+DATES_INVALIDES = "Les dates saisies ne sont pas valides."
+MESSAGES_RECHERCHE = {
+    "q": "Le texte cherché est trop long ou contient un caractère non autorisé.",
+    "date_debut": DATES_INVALIDES,
+    "date_fin": DATES_INVALIDES,
+    "tarif_max": (
+        "Le tarif maximum doit être un nombre supérieur à 0 et inférieur à 1 000 000, "
+        "avec deux décimales au plus."
+    ),
+}
+
+
+def messages_recherche(exc: ApiError) -> list[str]:
+    """Un message par cause de refus, sans doublon et dans l'ordre reçu."""
+    messages = [
+        MESSAGES_CRENEAU.get(erreur["type"]) or MESSAGES_RECHERCHE.get(erreur["loc"][-1], erreur["msg"])
+        for erreur in exc.detail
+    ]
+    return list(dict.fromkeys(messages))
+
+
+PAR_PAGE = 20
+
+
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+def list_items_page(
+    request: Request,
+    q: str = "",
+    date_debut: str = "",
+    date_fin: str = "",
+    tarif_max: str = "",
+    page: str = "1",
+) -> HTMLResponse:
+    """Les champs sont lus comme du texte, pour pouvoir réafficher une saisie que l'API refuse."""
+    filtres = {
+        "q": q.strip(), "date_debut": date_debut, "date_fin": date_fin, "tarif_max": tarif_max.strip(),
+    }
+    remplis = {nom: valeur for nom, valeur in filtres.items() if valeur}
+    dates = {nom: valeur for nom, valeur in remplis.items() if nom.startswith("date_")}
+    contexte: dict[str, Any] = {
+        "filtres": filtres,
+        "a_des_filtres": bool(remplis),
+        "adresse_page": lambda numero: "/items?" + urlencode({**remplis, "page": numero}),
+        "suffixe_dates": "?" + urlencode(dates) if dates else "",
+    }
+
+    # 6 chiffres au plus : une page plus lointaine n'existe pas, inutile de la demander
+    numero = int(page) if page.isascii() and page.isdigit() and len(page) <= 6 else 0
+    demande = {
+        nom: valeur.replace(",", ".") if nom == "tarif_max" else valeur for nom, valeur in remplis.items()
+    }
+    try:
+        items, total = api_client.chercher_items(
+            demande, skip=max(numero - 1, 0) * PAR_PAGE, limit=PAR_PAGE
+        )
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise
+        contexte["erreurs"] = messages_recherche(exc)
+        return templates.TemplateResponse(request, "items/list.html", contexte, status_code=422)
+
+    nombre_pages = max(1, -(-total // PAR_PAGE))   # division arrondie au-dessus
+    page_inconnue = not 1 <= numero <= nombre_pages
+    contexte |= {
+        "items": items, "total": total, "page": numero, "nombre_pages": nombre_pages,
+        "page_inconnue": page_inconnue,
+    }
+    return templates.TemplateResponse(
+        request, "items/list.html", contexte, status_code=404 if page_inconnue else 200
+    )
 
 
 @router.get("/items/new", response_class=HTMLResponse)
@@ -134,5 +206,14 @@ def supprimer(request: Request, item_id: int, token: Token) -> Response:
 
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
-def item_detail_page(request: Request, item_id: int, token: Token) -> HTMLResponse:
-    return templates.TemplateResponse(request, "items/detail.html", contexte_detail(token, item_id))
+def item_detail_page(
+    request: Request, item_id: int, token: Token, date_debut: str = "", date_fin: str = ""
+) -> HTMLResponse:
+    """Les dates viennent de la recherche : elles préremplissent le formulaire de réservation."""
+    dates = {"date_debut": date_debut, "date_fin": date_fin}
+    adresse = request.url.path + ("?" + urlencode(dates) if date_debut and date_fin else "")
+    return templates.TemplateResponse(
+        request,
+        "items/detail.html",
+        {**contexte_detail(token, item_id), "saisie": dates, "adresse": adresse},
+    )
