@@ -17,6 +17,7 @@ from app.models.base import Base
 
 if TYPE_CHECKING:
     from app.models.reservation import Reservation
+    from app.models.user import User
 
 UN_SEUL_AVIS = "avis_reservation_unique"
 
@@ -44,3 +45,7 @@ class Avis(Base):
     )
 
     reservation: Mapped["Reservation"] = relationship(back_populates="avis")
+
+    @property
+    def auteur(self) -> "User":
+        return self.reservation.borrower
