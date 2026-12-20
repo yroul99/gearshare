@@ -1,6 +1,7 @@
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -34,6 +35,13 @@ def api_error_page(request: Request, exc: ApiError) -> Response:
     return templates.TemplateResponse(
         request, "erreur.html", {"message": message}, status_code=exc.status_code
     )
+
+
+@app.exception_handler(RequestValidationError)
+def formulaire_illisible(request: Request, exc: RequestValidationError) -> Response:
+    """Le navigateur bloque déjà ces envois ; sinon, une page plutôt que le JSON brut de FastAPI."""
+    message = "Le formulaire est incomplet ou contient une valeur invalide. Revenez en arrière."
+    return templates.TemplateResponse(request, "erreur.html", {"message": message}, status_code=422)
 
 
 @app.get("/", include_in_schema=False)

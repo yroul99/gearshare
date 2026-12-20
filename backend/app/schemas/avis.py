@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.texte import Texte
 
 
 class AvisCreate(BaseModel):
@@ -8,7 +10,12 @@ class AvisCreate(BaseModel):
 
     # strict : sans lui, Pydantic accepterait 4.0, "4" ou true
     note: int = Field(strict=True, ge=1, le=5)
-    commentaire: str | None = Field(default=None, max_length=1000)
+    commentaire: Texte | None = Field(default=None, max_length=1000)
+
+    @field_validator("commentaire", mode="before")
+    @classmethod
+    def vide_devient_absent(cls, valeur: object) -> object:
+        return (valeur.strip() or None) if isinstance(valeur, str) else valeur
 
 
 class AuteurRead(BaseModel):

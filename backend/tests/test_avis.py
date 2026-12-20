@@ -1,11 +1,11 @@
 """Avis sur les prêts terminés : base, service, puis API (fiche docs/features/avis/fiche.md)."""
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -188,6 +188,25 @@ def test_avis_aux_limites_est_accepte(
     assert client_bob.post(_url(pret_termine), json=payload).status_code == 201
 
 
+@pytest.mark.parametrize("commentaire", ["a\x00b", "a\ud800b"], ids=["nul", "surrogate"])
+def test_commentaire_avec_un_caractere_non_enregistrable_renvoie_422(
+    client_bob: TestClient, pret_termine: Reservation, commentaire: str
+) -> None:
+    response = client_bob.post(_url(pret_termine), json={"note": 4, "commentaire": commentaire})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "commentaire"
+
+
+def test_commentaire_fait_d_espaces_est_traite_comme_absent(
+    client_bob: TestClient, pret_termine: Reservation
+) -> None:
+    response = client_bob.post(_url(pret_termine), json={"note": 4, "commentaire": "  \n "})
+
+    assert response.status_code == 201
+    assert response.json()["commentaire"] is None
+
+
 def test_avis_depose_passe_a_vrai_apres_l_avis(
     client_bob: TestClient, db: Session, pret_termine: Reservation
 ) -> None:
@@ -236,6 +255,15 @@ def test_ac_03_3_avis_du_plus_recent_au_plus_ancien_sans_email(
     assert "@" not in response.text
 
 
+def test_les_avis_sont_pagines(client: TestClient, db: Session, item_velo: Item, bob: User) -> None:
+    for mois in (1, 2, 3):
+        _pret_note(db, item_velo, bob, mois=mois, note=mois)
+
+    response = client.get(f"/items/{item_velo.id}/avis", params={"skip": 1, "limit": 1})
+
+    assert [a["note"] for a in response.json()] == [2]
+
+
 def test_ac_03_4_avis_d_un_item_inexistant_renvoie_404(client: TestClient) -> None:
     assert client.get("/items/999999/avis").status_code == 404
 
@@ -281,25 +309,42 @@ def test_la_moyenne_ne_compte_que_les_avis_de_l_item(
     assert _reputations(client, item_tente.id) == [(1.0, 1), (1.0, 1)]
 
 
-def test_le_catalogue_ne_fait_pas_une_requete_par_annonce(
-    client: TestClient, db: Session, item_velo: Item, alice: User
+def test_la_moyenne_est_arrondie_a_une_decimale(
+    client: TestClient, db: Session, item_velo: Item, bob: User
 ) -> None:
-    def nombre_de_requetes() -> int:
-        requetes: list[str] = []
+    for mois, note in ((3, 5), (4, 4), (5, 4)):
+        _pret_note(db, item_velo, bob, mois=mois, note=note)
 
-        def noter(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
-            requetes.append(statement)
+    assert _reputations(client, item_velo.id) == [(4.3, 3), (4.3, 3)]
 
-        db.expire_all()
-        event.listen(db.connection(), "before_cursor_execute", noter)
-        try:
-            assert client.get("/items").status_code == 200
-        finally:
-            event.remove(db.connection(), "before_cursor_execute", noter)
-        return len(requetes)
 
-    pour_un_item = nombre_de_requetes()
+# --- Une seule requête par liste, quelle que soit sa longueur ---------------------
+
+
+def test_le_catalogue_ne_fait_pas_une_requete_par_annonce(
+    client: TestClient, db: Session, item_velo: Item, alice: User,
+    compter_requetes: Callable[[Callable[[], Any]], int],
+) -> None:
+    pour_une = compter_requetes(lambda: client.get("/items"))
     db.add_all([Item(owner_id=alice.id, titre=f"Objet {i}", tarif_jour=5) for i in range(4)])
     db.flush()
 
-    assert nombre_de_requetes() == pour_un_item
+    assert len(client.get("/items").json()) == 5
+    assert compter_requetes(lambda: client.get("/items")) == pour_une
+
+
+def test_les_listes_d_avis_et_de_reservations_ne_font_pas_une_requete_par_ligne(
+    client_alice: TestClient, db: Session, item_velo: Item, bob: User, carol: User,
+    compter_requetes: Callable[[Callable[[], Any]], int],
+) -> None:
+    urls = (f"/items/{item_velo.id}/avis", "/reservations")
+    _pret_note(db, item_velo, bob, mois=1, note=4)
+    pour_un = [compter_requetes(lambda url=url: client_alice.get(url)) for url in urls]
+    dave = User(email="dave@esiee.fr", display_name="Dave", password_hash="x")
+    db.add(dave)
+    db.flush()
+    for mois, emprunteur in ((2, carol), (3, dave), (4, bob)):
+        _pret_note(db, item_velo, emprunteur, mois=mois, note=4)
+
+    assert [len(client_alice.get(url).json()) for url in urls] == [4, 4]
+    assert [compter_requetes(lambda url=url: client_alice.get(url)) for url in urls] == pour_un
