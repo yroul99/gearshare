@@ -1,10 +1,11 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_db
@@ -119,3 +120,25 @@ def pret_termine(db: Session, reservation_active: Reservation) -> Reservation:
     reservation_active.statut = "terminee"
     db.flush()
     return reservation_active
+
+
+@pytest.fixture
+def compter_requetes(db: Session) -> Callable[[Callable[[], Any]], int]:
+    """Le nombre de requêtes SQL émises par un appel, sans rien devoir à ce que la session a en mémoire."""
+
+    def compter(action: Callable[[], Any]) -> int:
+        requetes: list[str] = []
+
+        def noter(conn: Any, cursor: Any, statement: str, *args: Any) -> None:
+            requetes.append(statement)
+
+        db.expire_all()
+        connexion = db.connection()
+        event.listen(connexion, "before_cursor_execute", noter)
+        try:
+            action()
+        finally:
+            event.remove(connexion, "before_cursor_execute", noter)
+        return len(requetes)
+
+    return compter

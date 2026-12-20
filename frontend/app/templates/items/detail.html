@@ -77,7 +77,7 @@
       <select id="note-{{ reservation.id }}" name="note" required>
         <option value="">Choisir une note</option>
         {% for valeur in [5, 4, 3, 2, 1] %}
-          <option value="{{ valeur }}" {% if saisie_ici.note == valeur %}selected{% endif %}>{{ valeur }}</option>
+          <option value="{{ valeur }}" {% if saisie_ici.note == valeur | string %}selected{% endif %}>{{ valeur }}</option>
         {% endfor %}
       </select>
       <label for="commentaire-{{ reservation.id }}">Commentaire (facultatif)</label>
@@ -108,7 +108,7 @@
   {% for un_avis in avis %}
     <article>
       <p><strong>{{ un_avis.note }} / 5</strong> par {{ un_avis.auteur.display_name }}, le {{ un_avis.created_at[:10] }}</p>
-      {% if un_avis.commentaire %}<p>{{ un_avis.commentaire }}</p>{% endif %}
+      {% if un_avis.commentaire %}<p class="commentaire">{{ un_avis.commentaire }}</p>{% endif %}
     </article>
   {% endfor %}
 {% else %}

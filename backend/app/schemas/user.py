@@ -1,10 +1,12 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.schemas.texte import Texte
+
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=12, max_length=128)
-    display_name: str = Field(min_length=2, max_length=80)
+    password: Texte = Field(min_length=12, max_length=128)
+    display_name: Texte = Field(min_length=2, max_length=80)
 
 
 class UserRead(BaseModel):

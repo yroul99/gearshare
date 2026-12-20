@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.exceptions import (
@@ -30,6 +31,14 @@ STATUS_PAR_EXCEPTION: dict[type[DomainError], int] = {
 def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
     status: int = STATUS_PAR_EXCEPTION.get(type(exc), 400)
     return JSONResponse(status_code=status, content={"detail": exc.message})
+
+
+@app.exception_handler(RequestValidationError)
+def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Le 422 habituel de FastAPI, sans la valeur reçue : elle peut être un mot de passe refusé, ou un texte
+    impossible à encoder dans la réponse."""
+    detail = [{cle: erreur[cle] for cle in ("type", "loc", "msg")} for erreur in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.get(

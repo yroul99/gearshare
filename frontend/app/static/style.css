@@ -58,3 +58,5 @@ button {
 .alerte        { padding: 0.75rem; border-radius: 4px; }
 .alerte-erreur { background: #fee2e2; color: #991b1b; }
 .alerte-succes { background: #dcfce7; color: #166534; }
+
+.commentaire { white-space: pre-line; overflow-wrap: anywhere; }   /* garde les retours à la ligne */
