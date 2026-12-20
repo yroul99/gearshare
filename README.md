@@ -1,7 +1,7 @@
 # GearShare
 
 Plateforme de prêt de matériel entre étudiants : publier du matériel, le réserver sur un créneau,
-clôturer un prêt et laisser un avis. Projet du module *Fullstack data application* (ESIEE, E5), réalisé
+suivre ses emprunts et ses prêts, laisser un avis. Projet du module *Fullstack data application* (ESIEE, E5), réalisé
 individuellement par Yoan Roul avec des agents de code.
 
 ## Démarrer
@@ -56,7 +56,8 @@ Ces vérifications sont rejouées par la [CI](.github/workflows/ci.yml) sur chaq
 | Document | Contenu |
 |---|---|
 | [AGENTS.md](AGENTS.md), [.claude/](.claude/) | Instructions, skill et agents utilisés pour développer |
-| [docs/features/avis/](docs/features/avis/) | Fiche et plan de la feature « avis » |
+| [docs/features/avis/](docs/features/avis/) | Avis sur les prêts terminés : fiche, plan, review |
+| [docs/features/mon-espace/](docs/features/mon-espace/) | Mes emprunts, mes prêts, mes annonces : fiche, plan, review |
 | [docs/securite.md](docs/securite.md) | Qui a le droit de quoi, décisions sur le JWT et les mots de passe |
 | [docs/choix-migrations.md](docs/choix-migrations.md) | Pourquoi un service `migrate` dans Compose |
 | [docs/cas-tests-chevauchement.md](docs/cas-tests-chevauchement.md) | Les cas de chevauchement de créneaux |

@@ -11,12 +11,18 @@
 <p>Tarif : {{ item.tarif_jour }} € / jour</p>
 <p>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</p>
 <p>Avis : {{ reputation(item) }}</p>
+{% if est_preteur %}
+  <p><a href="/items/{{ item.id }}/modifier">Modifier cette annonce</a></p>
+{% endif %}
 
 {% if erreur %}
   <p class="alerte alerte-erreur">{{ erreur }}</p>
 {% endif %}
 {% if request.query_params.get("reservation") == "ok" %}
   <p class="alerte alerte-succes">Votre réservation est enregistrée.</p>
+{% endif %}
+{% if request.query_params.get("modification") == "ok" %}
+  <p class="alerte alerte-succes">L'annonce est à jour.</p>
 {% endif %}
 {% if request.query_params.get("avis") == "ok" %}
   <p class="alerte alerte-succes">Merci, votre avis est publié.</p>

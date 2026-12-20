@@ -18,6 +18,10 @@ def contexte_prets(token: str | None) -> dict[str, Any]:
     return {"prets": actifs + passes[::-1]}
 
 
+def contexte_annonces(token: str | None) -> dict[str, Any]:
+    return {"annonces": api_client.list_items_de(api_client.get_me(token)["id"])}
+
+
 @router.get("", response_class=HTMLResponse)
 def emprunts_page(request: Request, token: Token) -> HTMLResponse:
     emprunts = api_client.list_reservations(token, role="emprunteur")
@@ -30,3 +34,8 @@ def emprunts_page(request: Request, token: Token) -> HTMLResponse:
 @router.get("/prets", response_class=HTMLResponse)
 def prets_page(request: Request, token: Token) -> HTMLResponse:
     return templates.TemplateResponse(request, "espace/prets.html", contexte_prets(token))
+
+
+@router.get("/annonces", response_class=HTMLResponse)
+def annonces_page(request: Request, token: Token) -> HTMLResponse:
+    return templates.TemplateResponse(request, "espace/annonces.html", contexte_annonces(token))

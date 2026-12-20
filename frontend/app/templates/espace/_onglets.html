@@ -3,6 +3,7 @@
   {% for cle, adresse, libelle in [
     ("emprunts", "/mon-espace", "Mes emprunts"),
     ("prets", "/mon-espace/prets", "Mes prêts"),
+    ("annonces", "/mon-espace/annonces", "Mes annonces"),
   ] %}
     <a href="{{ adresse }}" {% if cle == actif %}aria-current="page"{% endif %}>{{ libelle }}</a>
   {% endfor %}
