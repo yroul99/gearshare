@@ -88,3 +88,11 @@ sans autre commande (vérifié après `docker compose down -v` : 129 tests).
 toutes des noms (paramètres `token` / `password`, `jwt_secret` lu depuis la configuration, module
 `secrets`, `${POSTGRES_PASSWORD}` substitué depuis le `.env`) ou les mots de passe factices des
 tests. Aucune valeur secrète réelle n'est dans le code.
+
+## Correctif : des `401` intermittents sur un jeton valide
+
+Pendant la feature « avis », un test a échoué une fois sur plusieurs lancements, jamais au même endroit,
+avec un `401`. Mesuré dans le conteneur pendant 45 s : l'horloge a reculé 4 fois (de 0,7 à 1,4 s), et les
+4 fois PyJWT a refusé le jeton (`ImmatureSignatureError`, `iat` dans le futur). Un utilisateur aurait pu
+être déconnecté juste après sa connexion. `decode_access_token` tolère maintenant 10 s d'écart ; en
+contrepartie, un jeton expiré reste accepté 10 s de plus.
