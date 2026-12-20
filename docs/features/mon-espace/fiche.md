@@ -1,6 +1,6 @@
 # Fiche feature — Mon espace
 
-**Statut** : brouillon
+**Statut** : validée par Yoan le 20 décembre 2026, une fois le code écrit
 **Auteur** : Yoan Roul, avec Claude Code (skill `fiche-feature`)
 **Date** : 20 décembre 2026
 

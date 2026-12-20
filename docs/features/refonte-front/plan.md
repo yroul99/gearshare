@@ -1,7 +1,7 @@
 # Plan d'implémentation — Une interface qu'on a envie d'utiliser
 
 **Fiche** : [fiche.md](fiche.md)
-**Statut** : brouillon
+**Statut** : validé par Yoan le 20 décembre 2026, une fois le code écrit
 
 ## 1. Direction visuelle
 
