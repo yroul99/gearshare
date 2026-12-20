@@ -324,3 +324,49 @@ def test_la_base_refuse_de_supprimer_un_item_reserve(
 ) -> None:
     with pytest.raises(IntegrityError, match="reservations_item_fk"), db.begin_nested():
         db.execute(delete(Item).where(Item.id == reservation_active.item_id))
+
+
+# --- Mes annonces (fiche « mon espace », US-03) ------------------------------------
+
+
+def test_me_ac_03_1_filtre_par_proprietaire_indisponibles_comprises(
+    client: TestClient, db: Session, item_velo: Item, alice: User, bob: User
+) -> None:
+    db.add_all([
+        Item(owner_id=alice.id, titre="Tente", tarif_jour=12, disponible=False),
+        Item(owner_id=bob.id, titre="Guitare", tarif_jour=6),
+    ])
+    db.flush()
+
+    response = client.get("/items", params={"owner_id": alice.id})
+
+    assert {(i["titre"], i["disponible"]) for i in response.json()} == {
+        ("Vélo de ville", True), ("Tente", False),
+    }
+
+
+def test_me_ac_03_2_annonce_modifiee_visible_dans_le_catalogue(
+    client: TestClient, client_alice: TestClient, item_velo: Item
+) -> None:
+    modification = {
+        "titre": "Vélo pliant", "description": "Avec panier", "tarif_jour": "9.50", "disponible": False,
+    }
+
+    client_alice.put(f"/items/{item_velo.id}", json=modification)
+
+    catalogue = client.get("/items").json()
+    assert [{cle: item[cle] for cle in modification} for item in catalogue] == [modification]
+
+
+@pytest.mark.parametrize("champs", [{"tarif_jour": -3}, {"titre": "ab"}], ids=["tarif", "titre"])
+def test_me_ac_03_4_modification_invalide_refusee_et_annonce_inchangee(
+    client_alice: TestClient, item_velo: Item, champs: dict[str, Any]
+) -> None:
+    avant = client_alice.get(f"/items/{item_velo.id}").json()
+
+    response = client_alice.put(
+        f"/items/{item_velo.id}", json={"titre": "Vélo pliant", "tarif_jour": 9, **champs}
+    )
+
+    assert response.status_code == 422
+    assert client_alice.get(f"/items/{item_velo.id}").json() == avant

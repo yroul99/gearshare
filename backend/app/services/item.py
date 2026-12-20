@@ -22,8 +22,11 @@ class ItemService:
         limit: int = 20,
         q: str | None = None,
         disponible: bool | None = None,
+        owner_id: int | None = None,
     ) -> list[Item]:
-        return self.items.list_items(skip=skip, limit=limit, q=q, disponible=disponible)
+        return self.items.list_items(
+            skip=skip, limit=limit, q=q, disponible=disponible, owner_id=owner_id
+        )
 
     def create(self, data: dict[str, Any], *, owner_id: int) -> Item:
         return self.items.add(Item(**data, owner_id=owner_id))

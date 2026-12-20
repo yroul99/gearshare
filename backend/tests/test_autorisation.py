@@ -106,7 +106,7 @@ def test_proprietaire_peut_modifier_item(
 
 
 @pytest.mark.parametrize(("methode", "payload", "_succes"), ECRITURES_ITEM)
-def test_autre_utilisateur_ne_peut_pas_modifier_item(
+def test_me_ac_03_3_autre_utilisateur_ne_peut_pas_modifier_item(
     client: TestClient, client_bob: TestClient, item_velo: Item,
     methode: str, payload: Any, _succes: int,
 ) -> None:
