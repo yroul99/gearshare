@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
-from sqlalchemy import ColumnElement, exists, select
+from sqlalchemy import ColumnElement, exists, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -21,18 +22,24 @@ class FiltresItems:
     q: str | None = None
     disponible: bool | None = None
     owner_id: int | None = None
+    tarif_max: Decimal | None = None
     date_debut: date | None = None
     date_fin: date | None = None
 
 
 def _conditions(filtres: FiltresItems) -> list[ColumnElement[bool]]:
     conditions: list[ColumnElement[bool]] = []
-    if filtres.q:
-        conditions.append(Item.titre.ilike(f"%{filtres.q}%"))
+    # Chaque mot doit être présent. autoescape : « % » et « _ » sont cherchés tels quels.
+    for mot in (filtres.q or "").split():
+        conditions.append(or_(
+            Item.titre.icontains(mot, autoescape=True), Item.description.icontains(mot, autoescape=True)
+        ))
     if filtres.disponible is not None:
         conditions.append(Item.disponible == filtres.disponible)
     if filtres.owner_id is not None:
         conditions.append(Item.owner_id == filtres.owner_id)
+    if filtres.tarif_max is not None:
+        conditions.append(Item.tarif_jour <= filtres.tarif_max)
     if filtres.date_debut and filtres.date_fin:
         # « Libre » veut dire : la réservation serait acceptée (voir ReservationService.creer).
         conditions += [

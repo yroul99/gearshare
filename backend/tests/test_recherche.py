@@ -107,3 +107,66 @@ def test_rech_sans_dates_montre_tout_le_catalogue(
     db.flush()
 
     assert _titres(client) == {"Vélo de ville", "Tente"}
+
+
+# --- US-02 : par mot et par tarif -----------------------------------------------------
+
+
+def test_rech_ac_02_1_mot_du_titre_sans_tenir_compte_de_la_casse(
+    client: TestClient, item_velo: Item, item_tente: Item
+) -> None:
+    assert _titres(client, q="VÉLO") == {"Vélo de ville"}
+
+
+def test_rech_ac_02_2_mot_present_seulement_dans_la_description(
+    client: TestClient, item_velo: Item, item_tente: Item
+) -> None:
+    assert _titres(client, q="deux places") == {"Tente"}
+
+
+def test_rech_tous_les_mots_sont_exiges_dans_n_importe_quel_ordre(
+    client: TestClient, item_velo: Item, item_tente: Item
+) -> None:
+    assert _titres(client, q="ville vélo") == {"Vélo de ville"}
+    assert _titres(client, q="vélo tente") == set()
+
+
+@pytest.mark.parametrize(
+    ("tarif_max", "titres"), [("10", {"Vélo de ville"}), ("12", {"Vélo de ville", "Tente"})]
+)
+def test_rech_ac_02_3_tarif_maximum_inclus(
+    client: TestClient, item_velo: Item, item_tente: Item, tarif_max: str, titres: set[str]
+) -> None:
+    assert _titres(client, tarif_max=tarif_max) == titres
+
+
+@pytest.mark.parametrize("caractere", ["%", "_", "/", "\\"])
+def test_rech_ac_02_4_caracteres_speciaux_cherches_tels_quels(
+    client: TestClient, db: Session, item_velo: Item, alice: User, caractere: str
+) -> None:
+    titre = f"Lot 50{caractere}a"
+    db.add(Item(owner_id=alice.id, titre=titre, tarif_jour=5))
+    db.flush()
+
+    assert _titres(client, q=caractere) == {titre}
+
+
+@pytest.mark.parametrize("tarif_max", ["0", "-3"])
+def test_rech_ac_02_5_tarif_maximum_nul_ou_negatif_refuse(client: TestClient, tarif_max: str) -> None:
+    response = client.get("/items", params={"tarif_max": tarif_max})
+
+    assert response.status_code == 422
+    assert [erreur["loc"][-1] for erreur in response.json()["detail"]] == ["tarif_max"]
+
+
+def test_rech_caractere_nul_renvoie_422(client: TestClient) -> None:
+    assert client.get("/items", params={"q": "a\x00b"}).status_code == 422
+
+
+def test_rech_filtres_combines(
+    client: TestClient, db: Session, reservation_a_venir: Reservation, item_tente: Item, alice: User
+) -> None:
+    db.add(Item(owner_id=alice.id, titre="Tente de luxe", tarif_jour=40))
+    db.flush()
+
+    assert _titres(client, q="tente", tarif_max=20, **creneau(11, 13)) == {"Tente"}
