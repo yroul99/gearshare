@@ -8,7 +8,9 @@
 | Publier du matériel | Utilisateur authentifié ; le propriétaire est l'auteur du jeton | `401` |
 | Modifier / remplacer / supprimer un matériel | Son propriétaire uniquement | `401` / `403` |
 | Réserver un matériel | Utilisateur authentifié, **sauf** le propriétaire lui-même ; l'emprunteur est l'auteur du jeton | `401` / `409` |
-| Lister / consulter les réservations | Utilisateur authentifié | `401` |
+| Voir les créneaux déjà réservés d'un matériel | Tout le monde ; les dates seules, jamais l'emprunteur | — |
+| Lister les réservations | Utilisateur authentifié ; seulement celles où il est emprunteur ou prêteur | `401` |
+| Consulter une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | Annuler une réservation | L'emprunteur ou le propriétaire du matériel | `401` / `403` |
 | `GET /auth/me` | Utilisateur authentifié | `401` |
 
@@ -31,8 +33,12 @@ Chaque ligne est couverte par trois tests (anonyme, propriétaire, autre utilisa
 - **Même `401` quelle que soit la cause** : `OAuth2PasswordBearer(auto_error=False)`, pour que
   l'absence de jeton renvoie le même corps (`"Identifiants invalides"`) que le jeton malformé,
   expiré ou d'un utilisateur supprimé, au lieu du `"Not authenticated"` de FastAPI.
-- **Côté frontend**, un visiteur sans cookie ne charge pas les réservations d'un item (route
-  authentifiée) : la page de détail l'invite à se connecter au lieu de le rediriger.
+- **Réservations privées, créneaux publics** (corrigé après la séance 5) : `GET /reservations`
+  renvoyait toutes les réservations, avec l'identifiant de l'emprunteur, à n'importe quel compte.
+  Un utilisateur a seulement besoin de savoir quelles dates sont prises : c'est le rôle de
+  `GET /items/{id}/creneaux`, qui ne renvoie que des dates.
+- **Côté frontend**, un visiteur sans cookie voit les créneaux pris, mais la page de détail l'invite
+  à se connecter pour réserver.
 
 ## Tests depuis un clone propre
 

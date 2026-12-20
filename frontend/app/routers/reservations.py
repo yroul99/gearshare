@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.auth import Token
-from app.routers.items import reservations_de
+from app.routers.items import contexte_detail
 from app.templating import templates
 
 router = APIRouter()
@@ -33,8 +33,7 @@ def reserver(
             request,
             "items/detail.html",
             {
-                "item": api_client.get_item(item_id),
-                "reservations": reservations_de(token, item_id),
+                **contexte_detail(token, item_id),
                 "erreur": erreur,
                 "saisie": {"date_debut": date_debut, "date_fin": date_fin},
             },
@@ -60,8 +59,7 @@ def changer_statut(
             request,
             "items/detail.html",
             {
-                "item": api_client.get_item(item_id),
-                "reservations": reservations_de(token, item_id),
+                **contexte_detail(token, item_id),
                 "erreur": "Cette réservation est déjà annulée.",
             },
             status_code=409,

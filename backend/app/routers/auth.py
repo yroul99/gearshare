@@ -47,7 +47,7 @@ def login(
         )
     return TokenRead(
         access_token=create_access_token(user.id),
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106 — type de jeton, pas un secret
         expires_in=settings.jwt_expire_minutes * 60,
     )
 

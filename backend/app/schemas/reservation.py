@@ -33,3 +33,12 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: Literal["active", "annulee", "terminee"]
+
+
+class CreneauRead(BaseModel):
+    """Un créneau occupé, vu par tout le monde : ni emprunteur, ni identifiant de réservation."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    date_debut: date
+    date_fin: date

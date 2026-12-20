@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:17
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -54,6 +54,14 @@ services:
     volumes:
       - ./frontend/app:/code/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+
+  # Hors du démarrage normal : docker compose run --rm lint
+  lint:
+    image: ghcr.io/astral-sh/ruff:0.8.4
+    profiles: ["outils"]
+    volumes:
+      - .:/io:ro
+    command: check --no-cache /io
 
 volumes:
   pgdata:
